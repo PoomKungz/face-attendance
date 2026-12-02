@@ -350,11 +350,7 @@
   </div>
 
   <script>
-    // =========================================================================
-    // [สำคัญ] นำลิงก์ Web App URL (ลงท้ายด้วย /exec) มาวางแทนข้อความด้านล่างนี้
-    // =========================================================================
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4LE53Q2cBZ0GLtptE22yZUyqPC_0jCPWFUMW1yrMGtL9zNg0T0fLQ1n8lERGLcjUSUA/exec';
-    // =========================================================================
 
     const video = document.getElementById('video');
     const statusDiv = document.getElementById('status');
@@ -463,7 +459,7 @@
         }
       } catch (err) {
         statusDiv.className = 'error';
-        statusDiv.innerText = 'ดึงข้อมูลไม่สำเร็จ (ตรวจสอบลิงก์ SCRIPT_URL): ' + err.message;
+        statusDiv.innerText = 'ดึงข้อมูลไม่สำเร็จ: ' + err.message;
       }
     }
 
@@ -479,7 +475,6 @@
     async function initCamerasAndStart() {
       stopCurrentCamera();
       try {
-        // เปิดกล้องเริ่มต้นทันที 1 ครั้ง (ป้องกันการเปิดซ้อนจนค้าง)
         currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
         video.srcObject = currentStream;
 
@@ -501,7 +496,6 @@
           }
         });
 
-        // ถ้ามี Iriun และกล้องปัจจุบันไม่ใช่ Iriun ให้สลับไปใช้ Iriun
         if (iriunDeviceId && iriunDeviceId !== activeDeviceId) {
           cameraSelect.value = iriunDeviceId;
           await startSelectedCamera();
@@ -541,7 +535,6 @@
       runDetectionLoop(canvas);
     });
 
-    // วนลูปตรวจจับใบหน้าแบบรอเสร็จทีละรอบ (ไม่ค้างสะสม) + ใช้ TinyFaceDetector ที่ลื่นไหล
     async function runDetectionLoop(canvas) {
       if (!isScanningLoopActive) return;
 
@@ -626,12 +619,9 @@
               }
             }
           }
-        } catch (err) {
-          // ข้ามเฟรมที่ผิดพลาดโดยไม่ให้ลูปหยุดทำงาน
-        }
+        } catch (err) {}
       }
 
-      // พัก 150ms หลังประมวลผลรอบนี้เสร็จก่อนเริ่มเฟรมถัดไป (ทำให้ภาพวิดีโอลื่นตลอดเวลา)
       if (isScanningLoopActive) {
         setTimeout(() => runDetectionLoop(canvas), 150);
       }
