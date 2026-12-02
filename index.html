@@ -190,20 +190,23 @@
       padding-top: 10px;
       line-height: 1.6;
     }
+
+    /* การ์ดสรุป 4 ช่อง */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
       margin-bottom: 14px;
     }
     .stat-box {
       background: #f7fafc;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
-      padding: 10px 6px;
+      padding: 10px 4px;
     }
-    .stat-num { font-size: 22px; font-weight: 700; color: #2d3748; }
-    .stat-label { font-size: 12px; color: #718096; font-weight: 600; }
+    .stat-num { font-size: 20px; font-weight: 700; color: #2d3748; }
+    .stat-label { font-size: 11.5px; color: #718096; font-weight: 600; }
+
     .summary-table {
       width: 100%;
       border-collapse: collapse;
@@ -350,11 +353,15 @@
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-num" id="statTotal">-</div>
-          <div class="stat-label">ทั้งหมด (คน)</div>
+          <div class="stat-label">ทั้งหมด</div>
         </div>
         <div class="stat-box" style="background:#f0fff4; border-color:#c6f6d5;">
           <div class="stat-num" id="statChecked" style="color:#276749;">-</div>
-          <div class="stat-label">บันทึกแล้ว</div>
+          <div class="stat-label">มาเรียน</div>
+        </div>
+        <div class="stat-box" style="background:#ebf8ff; border-color:#bee3f8;">
+          <div class="stat-num" id="statLeave" style="color:#2b6cb0;">-</div>
+          <div class="stat-label">ลาป่วย/ลากิจ</div>
         </div>
         <div class="stat-box" style="background:#fff5f5; border-color:#fed7d7;">
           <div class="stat-num" id="statAbsent" style="color:#9b2c2c;">-</div>
@@ -844,9 +851,14 @@
         const data = await res.json();
         latestSummaryData = data;
 
+        // แยกนับจำนวนคนลาป่วย/ลากิจ ออกจากคนมาเรียนจริง
+        const leaveCount = data.checkedIn.filter(item => item.status === 'ลาป่วย' || item.status === 'ลากิจ').length;
+        const presentCount = data.checkedIn.length - leaveCount;
+
         document.getElementById('summaryDateText').innerText = `วันที่: ${data.date}`;
         document.getElementById('statTotal').innerText = data.total;
-        document.getElementById('statChecked').innerText = data.checkedIn.length;
+        document.getElementById('statChecked').innerText = presentCount;
+        document.getElementById('statLeave').innerText = leaveCount;
         document.getElementById('statAbsent').innerText = data.absent.length;
 
         const tbody = document.getElementById('checkedTableBody');
@@ -902,7 +914,7 @@
         statusDiv.innerText = 'อัปเดตข้อมูลสรุปวันนี้เรียบร้อยแล้ว';
       } catch (e) {
         statusDiv.className = 'error';
-        statusDiv.innerText = 'โหลดข้อมูลสรุปไม่สำเร็จ (กรุณาอัปเดตโค้ด Apps Script ก่อน)';
+        statusDiv.innerText = 'โหลดข้อมูลสรุปไม่สำเร็จ';
       }
     }
 
