@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>ระบบเช็คชื่อด้วยใบหน้า</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      text-align: center;
+      height: fit-content;
+    }
+    h2 { margin: 0 0 14px; font-size: 22px; color: #1a202c; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #edf2f7;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      background: transparent;
+      color: #4a5568;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #2b6cb0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    #status {
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      background: #edf2f7;
+      color: #2d3748;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .success { background: #d4edda !important; color: #155724 !important; }
+    .duplicate { background: #fff3cd !important; color: #856404 !important; }
+    .error { background: #f8d7da !important; color: #721c24 !important; }
+
+    .camera-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    select {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 14px;
+      background: #fff;
+    }
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #1a202c;
+      aspect-ratio: 4 / 3;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scaleX(-1);
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .btn {
+      font-family: 'Sarabun', sans-serif;
+      background: #3182ce;
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:disabled { background: #a0aec0; cursor: not-allowed; }
+    .btn-green { background: #38a169; }
+    .btn-orange {
+      background: #dd6b20;
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      font-size: 14px;
+    }
+    .btn-orange:hover { background: #c05621; }
+    .btn-full { width: 100%; margin-top: 10px; padding: 12px; font-size: 15px; }
+
+    .form-group { text-align: left; margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; color: #2d3748; }
+    .form-group input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 14px;
+    }
+    #previewImg {
+      width: 140px;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin: 10px auto;
+      display: none;
+      border: 2px solid #3182ce;
+    }
+    .user-list {
+      margin-top: 14px;
+      text-align: left;
+      font-size: 13px;
+      color: #4a5568;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 10px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>ระบบเช็คชื่อด้วยใบหน้า</h2>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabScanBtn" onclick="switchTab('scan')">สแกนเช็คชื่อ</button>
+      <button class="tab-btn" id="tabRegBtn" onclick="switchTab('register')">เพิ่มรายชื่อ / รูปภาพ</button>
+    </div>
+
+    <div id="status">กำลังโหลดโมเดล AI กรุณารอสักครู่...</div>
+
+    <!-- ส่วนที่ 1: สแกนเช็คชื่อ -->
+    <div id="scanSection">
+      <div class="camera-controls">
+        <select id="cameraSelect" onchange="startSelectedCamera()">
+          <option value="">-- กำลังค้นหากล้อง --</option>
+        </select>
+        <button class="btn btn-green" onclick="initCamerasAndStart()">รีเฟรชกล้อง</button>
+      </div>
+
+      <div class="video-wrapper">
+        <video id="video" autoplay muted playsinline></video>
+      </div>
+
+      <!-- ปุ่มถ่ายรูป / อัปโหลดรูปภาพเพื่อเช็คชื่อ -->
+      <label for="uploadCheckIn" class="btn btn-orange">
+        ถ่ายรูป / อัปโหลดรูปภาพเพื่อเช็คชื่อ
+      </label>
+      <input type="file" id="uploadCheckIn" accept="image/*" style="display:none;" onchange="checkInByPhoto(event)">
+
+      <div class="user-list" id="registeredCount">รายชื่อในระบบ: กำลังตรวจสอบ...</div>
+    </div>
+
+    <!-- ส่วนที่ 2: ลงทะเบียนใบหน้า -->
+    <div id="registerSection" style="display: none;">
+      <div class="form-group">
+        <label>รหัสนักศึกษา / รหัสพนักงาน</label>
+        <input type="text" id="regId" placeholder="เช่น 68319010001">
+      </div>
+      <div class="form-group">
+        <label>ชื่อ - นามสกุล</label>
+        <input type="text" id="regName" placeholder="เช่น นางสาวกัญญาณัฐ ถ่ายถอน">
+      </div>
+      <div class="form-group">
+        <label>เลือกรูปหน้าตรง (หรือถ่ายรูปใหม่)</label>
+        <input type="file" id="regPhoto" accept="image/*" onchange="previewAndResizeImage(event)">
+      </div>
+      <img id="previewImg" alt="ตัวอย่างรูปภาพ">
+      <button class="btn btn-full" id="saveUserBtn" onclick="saveUser()">บันทึกข้อมูลเข้าสู่ระบบ</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [สำคัญ] นำลิงก์ Web App URL (ลงท้ายด้วย /exec) มาวางแทนข้อความด้านล่างนี้
+    // =========================================================================
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4LE53Q2cBZ0GLtptE22yZUyqPC_0jCPWFUMW1yrMGtL9zNg0T0fLQ1n8lERGLcjUSUA/exec';
+    // =========================================================================
+
+    const video = document.getElementById('video');
+    const statusDiv = document.getElementById('status');
+    const cameraSelect = document.getElementById('cameraSelect');
+    let isProcessing = false;
+    let currentStream = null;
+    let detectInterval = null;
+    let faceMatcher = null;
+    let modelsLoaded = false;
+    let resizedBase64 = "";
+    let matchStreak = { label: '', count: 0 };
+
+    const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+
+    window.addEventListener('load', async () => {
+      try {
+        statusDiv.innerText = '1/3 กำลังโหลดโมเดล AI...';
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+        await loadUsersAndStart();
+      } catch (err) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'โหลดโมเดลไม่สำเร็จ: ' + err.message;
+      }
+    });
+
+    async function loadUsersAndStart() {
+      statusDiv.className = '';
+      statusDiv.innerText = '2/3 กำลังดึงรายชื่อและรูปภาพจาก Sheets...';
+      try {
+        const response = await fetch(SCRIPT_URL);
+        const users = await response.json();
+        
+        if (!users || users.length === 0) {
+          document.getElementById('registeredCount').innerText = 'รายชื่อในระบบ: 0 คน';
+          statusDiv.className = 'duplicate';
+          statusDiv.innerText = 'ยังไม่มีรายชื่อในระบบ กรุณากดแท็บ "เพิ่มรายชื่อ / รูปภาพ"';
+          return;
+        }
+
+        statusDiv.innerText = `3/3 กำลังประมวลผลใบหน้า (${users.length} คน)...`;
+        const descriptors = [];
+        const failedNames = [];
+
+        for (const u of users) {
+          try {
+            const img = await faceapi.fetchImage(u.image);
+            const detection = await faceapi.detectSingleFace(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.3 }))
+              .withFaceLandmarks()
+              .withFaceDescriptor();
+            if (detection) {
+              descriptors.push(new faceapi.LabeledFaceDescriptors(`${u.id}|${u.name}`, [detection.descriptor]));
+            } else {
+              failedNames.push(u.name);
+            }
+          } catch (e) {
+            failedNames.push(u.name);
+          }
+        }
+
+        let summaryText = `รายชื่อที่พร้อมสแกน: ${descriptors.length} จาก ${users.length} คน`;
+        if (failedNames.length > 0) {
+          summaryText += `<br><span style="color:#c53030;">*รูปที่ตรวจไม่พบใบหน้า: ${failedNames.join(', ')}</span>`;
+        }
+        document.getElementById('registeredCount').innerHTML = summaryText;
+
+        if (descriptors.length > 0) {
+          faceMatcher = new faceapi.FaceMatcher(descriptors, 0.48);
+          await initCamerasAndStart();
+        } else {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'ไม่พบใบหน้าในรูปที่ลงทะเบียน กรุณาอัปโหลดรูปใหม่';
+        }
+      } catch (err) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'ดึงข้อมูลไม่สำเร็จ (ตรวจสอบลิงก์ SCRIPT_URL): ' + err.message;
+      }
+    }
+
+    async function initCamerasAndStart() {
+      try {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        tempStream.getTracks().forEach(t => t.stop());
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(device => device.kind === 'videoinput');
+
+        cameraSelect.innerHTML = '';
+        if (videoDevices.length === 0) {
+          cameraSelect.innerHTML = '<option value="">ไม่พบอุปกรณ์กล้อง</option>';
+          statusDiv.className = 'duplicate';
+          statusDiv.innerText = 'ไม่พบกล้องสด — สามารถกดปุ่มสีส้มด้านล่างเพื่อถ่ายรูป/อัปโหลดเช็คชื่อได้';
+          return;
+        }
+
+        let iriunDeviceId = '';
+        videoDevices.forEach((device, index) => {
+          const option = document.createElement('option');
+          option.value = device.deviceId;
+          option.text = device.label || `กล้องตัวที่ ${index + 1}`;
+          cameraSelect.appendChild(option);
+          if (option.text.toLowerCase().includes('iriun')) {
+            iriunDeviceId = device.deviceId;
+          }
+        });
+
+        if (iriunDeviceId) {
+          cameraSelect.value = iriunDeviceId;
+        }
+
+        await startSelectedCamera();
+      } catch (err) {
+        statusDiv.className = 'duplicate';
+        statusDiv.innerText = 'ไม่ได้เปิดกล้องสด — สามารถกดปุ่มสีส้มด้านล่างเพื่อถ่ายรูป/อัปโหลดเช็คชื่อได้';
+      }
+    }
+
+    async function startSelectedCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+      const deviceId = cameraSelect.value;
+      const constraints = deviceId ? { video: { deviceId: { exact: deviceId } }, audio: false } : { video: true, audio: false };
+
+      try {
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = currentStream;
+      } catch (err) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'เปิดกล้องที่เลือกไม่สำเร็จ: ' + err.message;
+      }
+    }
+
+    video.addEventListener('loadedmetadata', () => {
+      statusDiv.className = 'success';
+      statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
+      const oldCanvas = document.querySelector('canvas');
+      if (oldCanvas) oldCanvas.remove();
+
+      const canvas = faceapi.createCanvasFromMedia(video);
+      document.querySelector('.video-wrapper').append(canvas);
+
+      if (detectInterval) clearInterval(detectInterval);
+      detectInterval = setInterval(async () => {
+        if (isProcessing || video.paused || video.ended || !faceMatcher) return;
+        const displaySize = { width: video.clientWidth, height: video.clientHeight };
+        if (displaySize.width === 0 || displaySize.height === 0) return;
+        faceapi.matchDimensions(canvas, displaySize);
+
+        const detections = await faceapi.detectAllFaces(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.6 }))
+          .withFaceLandmarks()
+          .withFaceDescriptors();
+
+        const resizedDetections = faceapi.resizeResults(detections, displaySize);
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (resizedDetections.length === 0) {
+          matchStreak = { label: '', count: 0 };
+          return;
+        }
+
+        const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
+        results.forEach(async (result, i) => {
+          const origBox = resizedDetections[i].detection.box;
+          const mirroredBox = new faceapi.Box({
+            x: canvas.width - origBox.x - origBox.width,
+            y: origBox.y,
+            width: origBox.width,
+            height: origBox.height
+          });
+
+          const isKnown = result.label !== 'unknown';
+          const displayName = isKnown ? result.label.split('|')[1] : 'ไม่พบในระบบ';
+
+          new faceapi.draw.DrawBox(mirroredBox, {
+            label: displayName,
+            boxColor: isKnown ? '#00ff00' : '#ff3b30'
+          }).draw(canvas);
+
+          if (isKnown && !isProcessing) {
+            if (matchStreak.label === result.label) {
+              matchStreak.count++;
+            } else {
+              matchStreak = { label: result.label, count: 1 };
+            }
+
+            if (matchStreak.count >= 3) {
+              isProcessing = true;
+              matchStreak = { label: '', count: 0 };
+              const [studentId, fullName] = result.label.split('|');
+              statusDiv.className = '';
+              statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลา...`;
+
+              try {
+                const res = await fetch(SCRIPT_URL, {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'record', studentId, fullName })
+                });
+                const data = await res.json();
+                statusDiv.innerText = data.message;
+                statusDiv.className = data.status;
+              } catch (e) {
+                statusDiv.className = 'error';
+                statusDiv.innerText = 'บันทึกไม่สำเร็จ';
+              }
+              setTimeout(() => {
+                isProcessing = false;
+                statusDiv.className = 'success';
+                statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
+              }, 2500);
+            }
+          } else {
+            matchStreak = { label: '', count: 0 };
+          }
+        });
+      }, 450);
+    });
+
+    function checkInByPhoto(event) {
+      const file = event.target.files[0];
+      if (!file || !faceMatcher) return;
+
+      statusDiv.className = '';
+      statusDiv.innerText = 'กำลังวิเคราะห์ใบหน้าจากรูปภาพ...';
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const img = await faceapi.fetchImage(e.target.result);
+        const detection = await faceapi.detectSingleFace(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.4 }))
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+
+        if (!detection) {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'ไม่พบใบหน้าในรูปถ่าย กรุณาถ่ายหรือเลือกรูปหน้าตรงที่ชัดเจน';
+          event.target.value = '';
+          return;
+        }
+
+        const result = faceMatcher.findBestMatch(detection.descriptor);
+        if (result.label !== 'unknown') {
+          const [studentId, fullName] = result.label.split('|');
+          statusDiv.innerText = `ตรวจพบ: ${fullName} กำลังบันทึกเวลา...`;
+          try {
+            const res = await fetch(SCRIPT_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'record', studentId, fullName })
+            });
+            const data = await res.json();
+            statusDiv.innerText = data.message;
+            statusDiv.className = data.status;
+          } catch (err) {
+            statusDiv.className = 'error';
+            statusDiv.innerText = 'บันทึกไม่สำเร็จ';
+          }
+        } else {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'ไม่พบข้อมูลใบหน้านี้ในระบบ (หรือไม่ตรงกับรูปที่ลงทะเบียน)';
+        }
+        event.target.value = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function switchTab(tab) {
+      if (tab === 'scan') {
+        document.getElementById('scanSection').style.display = 'block';
+        document.getElementById('registerSection').style.display = 'none';
+        document.getElementById('tabScanBtn').classList.add('active');
+        document.getElementById('tabRegBtn').classList.remove('active');
+        if (modelsLoaded) loadUsersAndStart();
+      } else {
+        if (currentStream) currentStream.getTracks().forEach(track => track.stop());
+        if (detectInterval) clearInterval(detectInterval);
+        document.getElementById('scanSection').style.display = 'none';
+        document.getElementById('registerSection').style.display = 'block';
+        document.getElementById('tabScanBtn').classList.remove('active');
+        document.getElementById('tabRegBtn').classList.add('active');
+        statusDiv.className = '';
+        statusDiv.innerText = 'กรอกข้อมูลและเลือกรูปหน้าตรงเพื่อลงทะเบียน';
+      }
+    }
+
+    function previewAndResizeImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_SIZE = 350;
+          let width = img.width, height = img.height;
+          if (width > height) { if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; } }
+          else { if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; } }
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resizedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+          const preview = document.getElementById('previewImg');
+          preview.src = resizedBase64;
+          preview.style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveUser() {
+      const id = document.getElementById('regId').value.trim();
+      const name = document.getElementById('regName').value.trim();
+      if (!id || !name || !resizedBase64) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'กรุณากรอกรหัส ชื่อ และเลือกรูปภาพให้ครบถ้วน';
+        return;
+      }
+      const btn = document.getElementById('saveUserBtn');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+      statusDiv.className = '';
+      statusDiv.innerText = 'กำลังบันทึกข้อมูลลง Google Sheets...';
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'register', studentId: id, fullName: name, imageBase64: resizedBase64 })
+        });
+        const data = await res.json();
+        statusDiv.className = data.status;
+        statusDiv.innerText = data.message;
+        document.getElementById('regId').value = '';
+        document.getElementById('regName').value = '';
+        document.getElementById('regPhoto').value = '';
+        document.getElementById('previewImg').style.display = 'none';
+        resizedBase64 = '';
+      } catch (e) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'บันทึกไม่สำเร็จ';
+      }
+      btn.disabled = false;
+      btn.innerText = 'บันทึกข้อมูลเข้าสู่ระบบ';
+    }
+  </script>
+</body>
+</html>
