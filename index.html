@@ -32,19 +32,27 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+      gap: 6px;
     }
-    h2 { margin: 0; font-size: 21px; color: #1a202c; }
-    .qr-btn {
+    h2 { margin: 0; font-size: 20px; color: #1a202c; text-align: left; }
+    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .top-btn {
       background: #edf2f7;
       border: 1px solid #cbd5e0;
       color: #2d3748;
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 8px;
       font-family: 'Sarabun', sans-serif;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
     }
+    .admin-unlocked {
+      background: #c6f6d5 !important;
+      border-color: #68d391 !important;
+      color: #22543d !important;
+    }
+
     .tabs {
       display: flex;
       gap: 6px;
@@ -191,7 +199,6 @@
       line-height: 1.6;
     }
 
-    /* แถบเลือกวันที่ดูย้อนหลัง */
     .date-toolbar {
       display: flex;
       justify-content: space-between;
@@ -322,6 +329,18 @@
       width: 100%;
       text-align: center;
     }
+    .pin-input {
+      width: 100%;
+      padding: 12px;
+      font-size: 22px;
+      letter-spacing: 8px;
+      text-align: center;
+      border: 2px solid #cbd5e0;
+      border-radius: 10px;
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -329,7 +348,10 @@
   <div class="card">
     <div class="header-row">
       <h2>ระบบเช็คชื่อด้วยใบหน้า</h2>
-      <button class="qr-btn" onclick="openQrModal()">QR Code</button>
+      <div class="header-actions">
+        <button class="top-btn" id="adminStatusBtn" onclick="handleAdminButtonClick()">ผู้ดูแล (ล็อก)</button>
+        <button class="top-btn" onclick="openQrModal()">QR</button>
+      </div>
     </div>
 
     <div class="tabs">
@@ -453,6 +475,20 @@
     </div>
   </div>
 
+  <!-- หน้าต่างกรอกรหัสผ่านผู้ดูแล (Admin PIN) -->
+  <div class="modal-bg" id="pinModal" onclick="closePinModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 style="margin:0 0 6px; color:#1a202c;">ยืนยันสิทธิ์ผู้ดูแลระบบ</h3>
+      <p style="margin:0 0 14px; font-size:13px; color:#718096;">กรุณากรอกรหัส PIN ผู้ดูแลเพื่อดำเนินการต่อ</p>
+      <input type="password" inputmode="numeric" maxlength="6" id="pinInput" class="pin-input" placeholder="••••" onkeydown="if(event.key==='Enter') submitPin()">
+      <div id="pinErrorText" style="color:#e53e3e; font-size:13px; font-weight:600; margin-bottom:8px; display:none;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="flex:1; background:#a0aec0;" onclick="closePinModal()">ยกเลิก</button>
+        <button class="btn btn-green" style="flex:1;" id="pinSubmitBtn" onclick="submitPin()">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4LE53Q2cBZ0GLtptE22yZUyqPC_0jCPWFUMW1yrMGtL9zNg0T0fLQ1n8lERGLcjUSUA/exec';
 
@@ -471,14 +507,105 @@
     let matchStreak = { label: '', count: 0 };
     let latestSummaryData = null;
 
+    // สถานะผู้ดูแล (เก็บใน sessionStorage จนกว่าจะปิดแท็บ)
+    let adminPin = sessionStorage.getItem('verified_admin_pin') || '';
+    let pendingAdminCallback = null;
+
     const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
 
-    // ตั้งค่าวันที่เริ่มต้นในช่อง Date Picker เป็นวันนี้ตามเวลาไทย
+    function updateAdminButtonUI() {
+      const btn = document.getElementById('adminStatusBtn');
+      if (adminPin) {
+        btn.innerText = 'ผู้ดูแล (ปลดล็อก)';
+        btn.classList.add('admin-unlocked');
+      } else {
+        btn.innerText = 'ผู้ดูแล (ล็อก)';
+        btn.classList.remove('admin-unlocked');
+      }
+    }
+    updateAdminButtonUI();
+
+    function handleAdminButtonClick() {
+      if (adminPin) {
+        if (confirm('ต้องการล็อกสิทธิ์ผู้ดูแลระบบใช่หรือไม่?')) {
+          adminPin = '';
+          sessionStorage.removeItem('verified_admin_pin');
+          updateAdminButtonUI();
+          switchTab('scan');
+        }
+      } else {
+        requireAdmin(() => {
+          statusDiv.className = 'success';
+          statusDiv.innerText = 'ปลดล็อกสิทธิ์ผู้ดูแลระบบเรียบร้อยแล้ว';
+        });
+      }
+    }
+
+    function requireAdmin(callback) {
+      if (adminPin) {
+        callback();
+        return;
+      }
+      pendingAdminCallback = callback;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinErrorText').style.display = 'none';
+      document.getElementById('pinModal').style.display = 'flex';
+      setTimeout(() => document.getElementById('pinInput').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').style.display = 'none';
+      pendingAdminCallback = null;
+    }
+
+    async function submitPin() {
+      const enteredPin = document.getElementById('pinInput').value.trim();
+      const errDiv = document.getElementById('pinErrorText');
+      const submitBtn = document.getElementById('pinSubmitBtn');
+
+      if (!enteredPin) {
+        errDiv.innerText = 'กรุณากรอกรหัส PIN';
+        errDiv.style.display = 'block';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'กำลังตรวจ...';
+      errDiv.style.display = 'none';
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'verify_pin', pin: enteredPin })
+        });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          adminPin = enteredPin;
+          sessionStorage.setItem('verified_admin_pin', enteredPin);
+          updateAdminButtonUI();
+          const cb = pendingAdminCallback;
+          closePinModal();
+          if (cb) cb();
+        } else {
+          errDiv.innerText = data.message || 'รหัส PIN ไม่ถูกต้อง';
+          errDiv.style.display = 'block';
+          document.getElementById('pinInput').value = '';
+          document.getElementById('pinInput').focus();
+        }
+      } catch (e) {
+        errDiv.innerText = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ';
+        errDiv.style.display = 'block';
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.innerText = 'ยืนยัน';
+    }
+
     function getTodayISO() {
       const now = new Date();
       const offsetMs = now.getTimezoneOffset() * 60000;
-      const localISOTime = new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
-      return localISOTime;
+      return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
     }
     summaryDateInput.value = getTodayISO();
 
@@ -961,64 +1088,68 @@
       }
     }
 
-    async function recordManual(studentId, fullName, manualStatus, btnEl) {
-      const targetDate = summaryDateInput.value || getTodayISO();
-      if (!confirm(`ยืนยันบันทึกสถานะ "${manualStatus}" ให้กับ ${fullName} (วันที่ ${targetDate}) ใช่หรือไม่?`)) return;
+    function recordManual(studentId, fullName, manualStatus, btnEl) {
+      requireAdmin(async () => {
+        const targetDate = summaryDateInput.value || getTodayISO();
+        if (!confirm(`ยืนยันบันทึกสถานะ "${manualStatus}" ให้กับ ${fullName} (วันที่ ${targetDate}) ใช่หรือไม่?`)) return;
 
-      const parentRow = btnEl.closest('.manual-btns');
-      if (parentRow) {
-        parentRow.querySelectorAll('button').forEach(b => b.disabled = true);
-      }
+        const parentRow = btnEl.closest('.manual-btns');
+        if (parentRow) {
+          parentRow.querySelectorAll('button').forEach(b => b.disabled = true);
+        }
 
-      statusDiv.className = '';
-      statusDiv.innerText = `กำลังบันทึกสถานะ "${manualStatus}" ให้ ${fullName}...`;
+        statusDiv.className = '';
+        statusDiv.innerText = `กำลังบันทึกสถานะ "${manualStatus}" ให้ ${fullName}...`;
 
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'manual', studentId, fullName, manualStatus, targetDate })
-        });
-        const data = await res.json();
-        playBeep('success');
-        await loadDailySummary();
-        statusDiv.className = data.status;
-        statusDiv.innerText = data.message;
-      } catch (e) {
-        statusDiv.className = 'error';
-        statusDiv.innerText = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
-      }
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'manual', pin: adminPin, studentId, fullName, manualStatus, targetDate })
+          });
+          const data = await res.json();
+          playBeep(data.status === 'success' ? 'success' : 'warn');
+          await loadDailySummary();
+          statusDiv.className = data.status;
+          statusDiv.innerText = data.message;
+        } catch (e) {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+        }
+      });
     }
 
-    async function recordManualAll() {
-      if (!latestSummaryData || !latestSummaryData.absent || latestSummaryData.absent.length === 0) return;
+    function recordManualAll() {
+      requireAdmin(async () => {
+        if (!latestSummaryData || !latestSummaryData.absent || latestSummaryData.absent.length === 0) return;
 
-      const targetDate = summaryDateInput.value || getTodayISO();
-      const count = latestSummaryData.absent.length;
-      if (!confirm(`ยืนยันเช็คชื่อให้ทุกคนที่เหลืออยู่ทั้งหมด ${count} คน (วันที่ ${targetDate}) พร้อมกันใช่หรือไม่?`)) return;
+        const targetDate = summaryDateInput.value || getTodayISO();
+        const count = latestSummaryData.absent.length;
+        if (!confirm(`ยืนยันเช็คชื่อให้ทุกคนที่เหลืออยู่ทั้งหมด ${count} คน (วันที่ ${targetDate}) พร้อมกันใช่หรือไม่?`)) return;
 
-      const checkAllBtn = document.getElementById('checkAllBtn');
-      checkAllBtn.disabled = true;
-      checkAllBtn.innerText = 'กำลังบันทึกทั้งหมด...';
+        const checkAllBtn = document.getElementById('checkAllBtn');
+        checkAllBtn.disabled = true;
+        checkAllBtn.innerText = 'กำลังบันทึกทั้งหมด...';
 
-      statusDiv.className = '';
-      statusDiv.innerText = `กำลังบันทึกเช็คชื่อทั้งหมด ${count} คน...`;
+        statusDiv.className = '';
+        statusDiv.innerText = `กำลังบันทึกเช็คชื่อทั้งหมด ${count} คน...`;
 
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'manual_all', students: latestSummaryData.absent, targetDate })
-        });
-        const data = await res.json();
-        playBeep('success');
-        await loadDailySummary();
-        statusDiv.className = data.status;
-        statusDiv.innerText = data.message;
-      } catch (e) {
-        statusDiv.className = 'error';
-        statusDiv.innerText = 'บันทึกทั้งหมดไม่สำเร็จ กรุณาลองใหม่';
-        checkAllBtn.disabled = false;
-        checkAllBtn.innerText = `เช็คชื่อทั้งหมด (${count} คน)`;
-      }
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'manual_all', pin: adminPin, students: latestSummaryData.absent, targetDate })
+          });
+          const data = await res.json();
+          playBeep('success');
+          await loadDailySummary();
+          statusDiv.className = data.status;
+          statusDiv.innerText = data.message;
+        } catch (e) {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'บันทึกทั้งหมดไม่สำเร็จ กรุณาลองใหม่';
+          checkAllBtn.disabled = false;
+          checkAllBtn.innerText = `เช็คชื่อทั้งหมด (${count} คน)`;
+        }
+      });
     }
 
     function exportSummaryToCSV() {
@@ -1048,6 +1179,16 @@
     }
 
     function switchTab(tab) {
+      if (tab === 'register') {
+        requireAdmin(() => {
+          activateTabUI('register');
+        });
+        return;
+      }
+      activateTabUI(tab);
+    }
+
+    function activateTabUI(tab) {
       document.getElementById('scanSection').style.display = 'none';
       document.getElementById('summarySection').style.display = 'none';
       document.getElementById('registerSection').style.display = 'none';
@@ -1109,40 +1250,44 @@
       reader.readAsDataURL(file);
     }
 
-    async function saveUser() {
-      const id = document.getElementById('regId').value.trim();
-      const name = document.getElementById('regName').value.trim();
-      if (!id || !name || !resizedBase64) {
-        statusDiv.className = 'error';
-        statusDiv.innerText = 'กรุณากรอกรหัส ชื่อ และเลือกรูปภาพให้ครบถ้วน';
-        return;
-      }
-      const btn = document.getElementById('saveUserBtn');
-      btn.disabled = true;
-      btn.innerText = 'กำลังบันทึก...';
-      statusDiv.className = '';
-      statusDiv.innerText = 'กำลังบันทึกข้อมูลลง Google Sheets...';
+    function saveUser() {
+      requireAdmin(async () => {
+        const id = document.getElementById('regId').value.trim();
+        const name = document.getElementById('regName').value.trim();
+        if (!id || !name || !resizedBase64) {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'กรุณากรอกรหัส ชื่อ และเลือกรูปภาพให้ครบถ้วน';
+          return;
+        }
+        const btn = document.getElementById('saveUserBtn');
+        btn.disabled = true;
+        btn.innerText = 'กำลังบันทึก...';
+        statusDiv.className = '';
+        statusDiv.innerText = 'กำลังบันทึกข้อมูลลง Google Sheets...';
 
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'register', studentId: id, fullName: name, imageBase64: resizedBase64 })
-        });
-        const data = await res.json();
-        statusDiv.className = data.status;
-        statusDiv.innerText = data.message;
-        playBeep('success');
-        document.getElementById('regId').value = '';
-        document.getElementById('regName').value = '';
-        document.getElementById('regPhoto').value = '';
-        document.getElementById('previewImg').style.display = 'none';
-        resizedBase64 = '';
-      } catch (e) {
-        statusDiv.className = 'error';
-        statusDiv.innerText = 'บันทึกไม่สำเร็จ';
-      }
-      btn.disabled = false;
-      btn.innerText = 'บันทึกข้อมูลเข้าสู่ระบบ';
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'register', pin: adminPin, studentId: id, fullName: name, imageBase64: resizedBase64 })
+          });
+          const data = await res.json();
+          statusDiv.className = data.status;
+          statusDiv.innerText = data.message;
+          playBeep(data.status === 'success' ? 'success' : 'warn');
+          if (data.status === 'success') {
+            document.getElementById('regId').value = '';
+            document.getElementById('regName').value = '';
+            document.getElementById('regPhoto').value = '';
+            document.getElementById('previewImg').style.display = 'none';
+            resizedBase64 = '';
+          }
+        } catch (e) {
+          statusDiv.className = 'error';
+          statusDiv.innerText = 'บันทึกไม่สำเร็จ';
+        }
+        btn.disabled = false;
+        btn.innerText = 'บันทึกข้อมูลเข้าสู่ระบบ';
+      });
     }
   </script>
 </body>
