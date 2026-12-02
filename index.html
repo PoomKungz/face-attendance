@@ -86,17 +86,18 @@
 
     .camera-controls {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 12px;
     }
     select {
       flex: 1;
-      padding: 8px 10px;
+      padding: 8px 8px;
       border: 1px solid #cbd5e0;
       border-radius: 8px;
       font-family: 'Sarabun', sans-serif;
-      font-size: 14px;
+      font-size: 13.5px;
       background: #fff;
+      min-width: 0;
     }
     .video-wrapper {
       position: relative;
@@ -105,6 +106,9 @@
       overflow: hidden;
       background: #1a202c;
       aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     video {
       width: 100%;
@@ -121,19 +125,33 @@
       height: 100%;
       pointer-events: none;
     }
+    .paused-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(26, 32, 44, 0.88);
+      color: #fff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 5;
+    }
     .btn {
       font-family: 'Sarabun', sans-serif;
       background: #3182ce;
       color: white;
       border: none;
-      padding: 10px 14px;
+      padding: 9px 12px;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn:disabled { background: #a0aec0; cursor: not-allowed; }
     .btn-green { background: #38a169; }
+    .btn-yellow { background: #d69e2e; color: #fff; }
     .btn-orange {
       background: #dd6b20;
       display: block;
@@ -194,7 +212,7 @@
       margin-top: 8px;
     }
     .summary-table th, .summary-table td {
-      padding: 8px;
+      padding: 8px 6px;
       border-bottom: 1px solid #edf2f7;
     }
     .summary-table th { background: #f7fafc; color: #4a5568; }
@@ -207,6 +225,12 @@
     }
     .badge-ok { background: #c6f6d5; color: #22543d; }
     .badge-late { background: #fed7d7; color: #822727; }
+    .photo-link {
+      color: #3182ce;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 12px;
+    }
     .absent-box {
       margin-top: 14px;
       text-align: left;
@@ -258,11 +282,17 @@
         <select id="cameraSelect" onchange="startSelectedCamera()">
           <option value="">-- กำลังค้นหากล้อง --</option>
         </select>
-        <button class="btn btn-green" onclick="initCamerasAndStart()">รีเฟรชกล้อง</button>
+        <button class="btn btn-yellow" id="pauseBtn" onclick="toggleCameraPause()">พักกล้อง</button>
+        <button class="btn btn-green" onclick="initCamerasAndStart()">รีเฟรช</button>
       </div>
 
       <div class="video-wrapper">
         <video id="video" autoplay muted playsinline webkit-playsinline></video>
+        <div class="paused-overlay" id="pausedOverlay">
+          <div style="font-size:16px; font-weight:700; margin-bottom:6px;">พักการทำงานกล้องชั่วคราว</div>
+          <div style="font-size:13px; color:#cbd5e0; margin-bottom:14px;">ช่วยประหยัดแบตเตอรี่และลดความร้อนเครื่อง</div>
+          <button class="btn btn-green" onclick="toggleCameraPause()">เปิดกล้องต่อ</button>
+        </div>
       </div>
 
       <label for="uploadCheckIn" class="btn btn-orange">
@@ -275,9 +305,12 @@
 
     <!-- ส่วนที่ 2: สรุปผลการเช็คชื่อวันนี้ -->
     <div id="summarySection" style="display: none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px;">
         <span id="summaryDateText" style="font-size:13px; font-weight:700; color:#4a5568;">วันที่: -</span>
-        <button class="btn" style="padding:6px 12px; font-size:13px;" onclick="loadDailySummary()">รีเฟรชข้อมูล</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-green" style="padding:6px 10px; font-size:12.5px;" onclick="exportSummaryToCSV()">ดาวน์โหลด CSV</button>
+          <button class="btn" style="padding:6px 10px; font-size:12.5px;" onclick="loadDailySummary()">รีเฟรช</button>
+        </div>
       </div>
 
       <div class="stats-grid">
@@ -302,10 +335,11 @@
             <th>ชื่อ - นามสกุล</th>
             <th>เวลา</th>
             <th>สถานะ</th>
+            <th>หลักฐาน</th>
           </tr>
         </thead>
         <tbody id="checkedTableBody">
-          <tr><td colspan="3" style="text-align:center; color:#a0aec0;">กำลังโหลดข้อมูล...</td></tr>
+          <tr><td colspan="4" style="text-align:center; color:#a0aec0;">กำลังโหลดข้อมูล...</td></tr>
         </tbody>
       </table>
 
@@ -353,11 +387,13 @@
     const cameraSelect = document.getElementById('cameraSelect');
     let isProcessing = false;
     let isScanningLoopActive = false;
+    let isCameraPaused = false;
     let currentStream = null;
     let faceMatcher = null;
     let modelsLoaded = false;
     let resizedBase64 = "";
     let matchStreak = { label: '', count: 0 };
+    let latestSummaryData = null;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
 
@@ -389,7 +425,6 @@
       } catch (e) {}
     }
 
-    // โหลดรูปภาพแบบรองรับทั้ง Base64 และ Google Drive URL บน Safari/Chrome
     function loadImageSafe(src) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -398,6 +433,39 @@
         img.onerror = (err) => reject(err);
         img.src = src;
       });
+    }
+
+    // แคปภาพหลักฐานจากกล้อง (กลับด้านซ้าย-ขวาให้เหมือนจริง และย่อขนาดให้ส่งไว)
+    function captureVideoSnapshot() {
+      try {
+        const snapCanvas = document.createElement('canvas');
+        const targetW = 320;
+        const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW) || 240;
+        snapCanvas.width = targetW;
+        snapCanvas.height = targetH;
+        const ctx = snapCanvas.getContext('2d');
+        ctx.translate(targetW, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, targetW, targetH);
+        return snapCanvas.toDataURL('image/jpeg', 0.75);
+      } catch (e) {
+        return "";
+      }
+    }
+
+    // ย่อรูปหลักฐานจากไฟล์อัปโหลด
+    function resizeImageToSnapshot(img) {
+      try {
+        const snapCanvas = document.createElement('canvas');
+        const targetW = 320;
+        const targetH = Math.round((img.height / img.width) * targetW) || 240;
+        snapCanvas.width = targetW;
+        snapCanvas.height = targetH;
+        snapCanvas.getContext('2d').drawImage(img, 0, 0, targetW, targetH);
+        return snapCanvas.toDataURL('image/jpeg', 0.75);
+      } catch (e) {
+        return "";
+      }
     }
 
     window.addEventListener('load', async () => {
@@ -483,7 +551,34 @@
       video.srcObject = null;
     }
 
+    function toggleCameraPause() {
+      const pauseBtn = document.getElementById('pauseBtn');
+      const overlay = document.getElementById('pausedOverlay');
+
+      if (!isCameraPaused) {
+        isCameraPaused = true;
+        stopCurrentCamera();
+        overlay.style.display = 'flex';
+        pauseBtn.innerText = 'เปิดกล้อง';
+        pauseBtn.className = 'btn btn-green';
+        statusDiv.className = 'duplicate';
+        statusDiv.innerText = 'พักการทำงานกล้องชั่วคราว (กด "เปิดกล้อง" เมื่อต้องการสแกนต่อ)';
+      } else {
+        isCameraPaused = false;
+        overlay.style.display = 'none';
+        pauseBtn.innerText = 'พักกล้อง';
+        pauseBtn.className = 'btn btn-yellow';
+        startSelectedCamera();
+      }
+    }
+
     async function initCamerasAndStart() {
+      isCameraPaused = false;
+      document.getElementById('pausedOverlay').style.display = 'none';
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.innerText = 'พักกล้อง';
+      pauseBtn.className = 'btn btn-yellow';
+
       stopCurrentCamera();
       try {
         currentStream = await navigator.mediaDevices.getUserMedia({
@@ -524,6 +619,12 @@
     }
 
     async function startSelectedCamera() {
+      isCameraPaused = false;
+      document.getElementById('pausedOverlay').style.display = 'none';
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.innerText = 'พักกล้อง';
+      pauseBtn.className = 'btn btn-yellow';
+
       stopCurrentCamera();
       const deviceId = cameraSelect.value;
       const constraints = deviceId
@@ -556,7 +657,7 @@
     });
 
     async function runDetectionLoop(canvas) {
-      if (!isScanningLoopActive) return;
+      if (!isScanningLoopActive || isCameraPaused) return;
 
       if (!isProcessing && !video.paused && !video.ended && faceMatcher && video.videoWidth > 0) {
         try {
@@ -608,13 +709,15 @@
                     isProcessing = true;
                     matchStreak = { label: '', count: 0 };
                     const [studentId, fullName] = result.label.split('|');
+                    const snapshotBase64 = captureVideoSnapshot();
+
                     statusDiv.className = '';
-                    statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลา...`;
+                    statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลาและรูปหลักฐาน...`;
 
                     try {
                       const res = await fetch(SCRIPT_URL, {
                         method: 'POST',
-                        body: JSON.stringify({ action: 'record', studentId, fullName })
+                        body: JSON.stringify({ action: 'record', studentId, fullName, snapshotBase64 })
                       });
                       const data = await res.json();
                       statusDiv.innerText = data.message;
@@ -627,7 +730,7 @@
 
                     setTimeout(() => {
                       isProcessing = false;
-                      if (isScanningLoopActive) {
+                      if (isScanningLoopActive && !isCameraPaused) {
                         statusDiv.className = 'success';
                         statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
                       }
@@ -642,7 +745,7 @@
         } catch (err) {}
       }
 
-      if (isScanningLoopActive) {
+      if (isScanningLoopActive && !isCameraPaused) {
         setTimeout(() => runDetectionLoop(canvas), 200);
       }
     }
@@ -674,11 +777,12 @@
         const result = faceMatcher.findBestMatch(detection.descriptor);
         if (result.label !== 'unknown') {
           const [studentId, fullName] = result.label.split('|');
-          statusDiv.innerText = `ตรวจพบ: ${fullName} กำลังบันทึกเวลา...`;
+          const snapshotBase64 = resizeImageToSnapshot(img);
+          statusDiv.innerText = `ตรวจพบ: ${fullName} กำลังบันทึกเวลาและรูปหลักฐาน...`;
           try {
             const res = await fetch(SCRIPT_URL, {
               method: 'POST',
-              body: JSON.stringify({ action: 'record', studentId, fullName })
+              body: JSON.stringify({ action: 'record', studentId, fullName, snapshotBase64 })
             });
             const data = await res.json();
             statusDiv.innerText = data.message;
@@ -703,6 +807,7 @@
       try {
         const res = await fetch(`${SCRIPT_URL}?action=summary`);
         const data = await res.json();
+        latestSummaryData = data;
 
         document.getElementById('summaryDateText').innerText = `วันที่: ${data.date}`;
         document.getElementById('statTotal').innerText = data.total;
@@ -711,13 +816,14 @@
 
         const tbody = document.getElementById('checkedTableBody');
         if (data.checkedIn.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#a0aec0;">ยังไม่มีผู้เช็คชื่อในวันนี้</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#a0aec0;">ยังไม่มีผู้เช็คชื่อในวันนี้</td></tr>';
         } else {
           tbody.innerHTML = data.checkedIn.map(item => `
             <tr>
               <td>${item.name}</td>
               <td>${item.time}</td>
               <td><span class="badge ${item.status === 'มาสาย' ? 'badge-late' : 'badge-ok'}">${item.status}</span></td>
+              <td>${item.photoUrl && item.photoUrl.startsWith('http') ? `<a class="photo-link" href="${item.photoUrl}" target="_blank">ดูรูป</a>` : '-'}</td>
             </tr>
           `).join('');
         }
@@ -736,6 +842,33 @@
         statusDiv.className = 'error';
         statusDiv.innerText = 'โหลดข้อมูลสรุปไม่สำเร็จ (กรุณาอัปเดตโค้ด Apps Script ก่อน)';
       }
+    }
+
+    function exportSummaryToCSV() {
+      if (!latestSummaryData) {
+        alert('กรุณารอให้ข้อมูลสรุปโหลดเสร็จก่อนครับ');
+        return;
+      }
+      const d = latestSummaryData;
+      // ใส่ BOM (\uFEFF) เพื่อให้ Excel เปิดภาษาไทยไม่เพี้ยน
+      let csvContent = "\uFEFFวันที่,รหัส,ชื่อ-นามสกุล,เวลาเช็คชื่อ,สถานะ,ลิงก์รูปหลักฐาน\n";
+
+      d.checkedIn.forEach(item => {
+        csvContent += `"${d.date}","${item.id}","${item.name}","${item.time}","${item.status}","${item.photoUrl || ''}"\n`;
+      });
+
+      d.absent.forEach(item => {
+        csvContent += `"${d.date}","${item.id}","${item.name}","-","ขาดเรียน",""\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `รายงานเช็คชื่อ_${d.date}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
 
     function switchTab(tab) {
