@@ -175,7 +175,6 @@
       line-height: 1.6;
     }
 
-    /* สไตล์หน้า Dashboard สรุปวันนี้ */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -221,7 +220,6 @@
       font-size: 13px;
     }
 
-    /* สไตล์ Modal QR Code */
     .modal-bg {
       display: none;
       position: fixed;
@@ -362,8 +360,8 @@
     const statusDiv = document.getElementById('status');
     const cameraSelect = document.getElementById('cameraSelect');
     let isProcessing = false;
+    let isScanningLoopActive = false;
     let currentStream = null;
-    let detectInterval = null;
     let faceMatcher = null;
     let modelsLoaded = false;
     let resizedBase64 = "";
@@ -371,7 +369,6 @@
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
 
-    // ฟังก์ชันสร้างเสียงแจ้งเตือน "ติ๊ง-ด่อง!"
     function playBeep(type = 'success') {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -383,8 +380,8 @@
 
         if (type === 'success') {
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12); // A5
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
           gain.gain.setValueAtTime(0.25, ctx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
           osc.start();
@@ -470,22 +467,29 @@
       }
     }
 
+    function stopCurrentCamera() {
+      isScanningLoopActive = false;
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+      video.srcObject = null;
+    }
+
     async function initCamerasAndStart() {
+      stopCurrentCamera();
       try {
-        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        tempStream.getTracks().forEach(t => t.stop());
+        // เปิดกล้องเริ่มต้นทันที 1 ครั้ง (ป้องกันการเปิดซ้อนจนค้าง)
+        currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        video.srcObject = currentStream;
+
+        const activeTrack = currentStream.getVideoTracks()[0];
+        const activeDeviceId = activeTrack ? activeTrack.getSettings().deviceId : '';
 
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter(device => device.kind === 'videoinput');
 
         cameraSelect.innerHTML = '';
-        if (videoDevices.length === 0) {
-          cameraSelect.innerHTML = '<option value="">ไม่พบอุปกรณ์กล้อง</option>';
-          statusDiv.className = 'duplicate';
-          statusDiv.innerText = 'ไม่พบกล้องสด — สามารถกดปุ่มสีส้มด้านล่างเพื่อถ่ายรูป/อัปโหลดเช็คชื่อได้';
-          return;
-        }
-
         let iriunDeviceId = '';
         videoDevices.forEach((device, index) => {
           const option = document.createElement('option');
@@ -497,11 +501,13 @@
           }
         });
 
-        if (iriunDeviceId) {
+        // ถ้ามี Iriun และกล้องปัจจุบันไม่ใช่ Iriun ให้สลับไปใช้ Iriun
+        if (iriunDeviceId && iriunDeviceId !== activeDeviceId) {
           cameraSelect.value = iriunDeviceId;
+          await startSelectedCamera();
+        } else if (activeDeviceId) {
+          cameraSelect.value = activeDeviceId;
         }
-
-        await startSelectedCamera();
       } catch (err) {
         statusDiv.className = 'duplicate';
         statusDiv.innerText = 'ไม่ได้เปิดกล้องสด — สามารถกดปุ่มสีส้มด้านล่างเพื่อถ่ายรูป/อัปโหลดเช็คชื่อได้';
@@ -509,9 +515,7 @@
     }
 
     async function startSelectedCamera() {
-      if (currentStream) {
-        currentStream.getTracks().forEach(track => track.stop());
-      }
+      stopCurrentCamera();
       const deviceId = cameraSelect.value;
       const constraints = deviceId ? { video: { deviceId: { exact: deviceId } }, audio: false } : { video: true, audio: false };
 
@@ -533,83 +537,105 @@
       const canvas = faceapi.createCanvasFromMedia(video);
       document.querySelector('.video-wrapper').append(canvas);
 
-      if (detectInterval) clearInterval(detectInterval);
-      detectInterval = setInterval(async () => {
-        if (isProcessing || video.paused || video.ended || !faceMatcher) return;
-        const displaySize = { width: video.clientWidth, height: video.clientHeight };
-        if (displaySize.width === 0 || displaySize.height === 0) return;
-        faceapi.matchDimensions(canvas, displaySize);
-
-        const detections = await faceapi.detectAllFaces(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.6 }))
-          .withFaceLandmarks()
-          .withFaceDescriptors();
-
-        const resizedDetections = faceapi.resizeResults(detections, displaySize);
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        if (resizedDetections.length === 0) {
-          matchStreak = { label: '', count: 0 };
-          return;
-        }
-
-        const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
-        results.forEach(async (result, i) => {
-          const origBox = resizedDetections[i].detection.box;
-          const mirroredBox = new faceapi.Box({
-            x: canvas.width - origBox.x - origBox.width,
-            y: origBox.y,
-            width: origBox.width,
-            height: origBox.height
-          });
-
-          const isKnown = result.label !== 'unknown';
-          const displayName = isKnown ? result.label.split('|')[1] : 'ไม่พบในระบบ';
-
-          new faceapi.draw.DrawBox(mirroredBox, {
-            label: displayName,
-            boxColor: isKnown ? '#00ff00' : '#ff3b30'
-          }).draw(canvas);
-
-          if (isKnown && !isProcessing) {
-            if (matchStreak.label === result.label) {
-              matchStreak.count++;
-            } else {
-              matchStreak = { label: result.label, count: 1 };
-            }
-
-            if (matchStreak.count >= 3) {
-              isProcessing = true;
-              matchStreak = { label: '', count: 0 };
-              const [studentId, fullName] = result.label.split('|');
-              statusDiv.className = '';
-              statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลา...`;
-
-              try {
-                const res = await fetch(SCRIPT_URL, {
-                  method: 'POST',
-                  body: JSON.stringify({ action: 'record', studentId, fullName })
-                });
-                const data = await res.json();
-                statusDiv.innerText = data.message;
-                statusDiv.className = data.status;
-                playBeep(data.status === 'success' ? 'success' : 'warn');
-              } catch (e) {
-                statusDiv.className = 'error';
-                statusDiv.innerText = 'บันทึกไม่สำเร็จ';
-              }
-              setTimeout(() => {
-                isProcessing = false;
-                statusDiv.className = 'success';
-                statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
-              }, 2500);
-            }
-          } else {
-            matchStreak = { label: '', count: 0 };
-          }
-        });
-      }, 450);
+      isScanningLoopActive = true;
+      runDetectionLoop(canvas);
     });
+
+    // วนลูปตรวจจับใบหน้าแบบรอเสร็จทีละรอบ (ไม่ค้างสะสม) + ใช้ TinyFaceDetector ที่ลื่นไหล
+    async function runDetectionLoop(canvas) {
+      if (!isScanningLoopActive) return;
+
+      if (!isProcessing && !video.paused && !video.ended && faceMatcher && video.videoWidth > 0) {
+        try {
+          const displaySize = { width: video.clientWidth, height: video.clientHeight };
+          if (displaySize.width > 0 && displaySize.height > 0) {
+            faceapi.matchDimensions(canvas, displaySize);
+
+            const detections = await faceapi.detectAllFaces(
+              video,
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
+            )
+            .withFaceLandmarks()
+            .withFaceDescriptors();
+
+            const resizedDetections = faceapi.resizeResults(detections, displaySize);
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (resizedDetections.length === 0) {
+              matchStreak = { label: '', count: 0 };
+            } else {
+              const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
+              for (let i = 0; i < results.length; i++) {
+                const result = results[i];
+                const origBox = resizedDetections[i].detection.box;
+                const mirroredBox = new faceapi.Box({
+                  x: canvas.width - origBox.x - origBox.width,
+                  y: origBox.y,
+                  width: origBox.width,
+                  height: origBox.height
+                });
+
+                const isKnown = result.label !== 'unknown';
+                const displayName = isKnown ? result.label.split('|')[1] : 'ไม่พบในระบบ';
+
+                new faceapi.draw.DrawBox(mirroredBox, {
+                  label: displayName,
+                  boxColor: isKnown ? '#00ff00' : '#ff3b30'
+                }).draw(canvas);
+
+                if (isKnown && !isProcessing) {
+                  if (matchStreak.label === result.label) {
+                    matchStreak.count++;
+                  } else {
+                    matchStreak = { label: result.label, count: 1 };
+                  }
+
+                  if (matchStreak.count >= 3) {
+                    isProcessing = true;
+                    matchStreak = { label: '', count: 0 };
+                    const [studentId, fullName] = result.label.split('|');
+                    statusDiv.className = '';
+                    statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลา...`;
+
+                    try {
+                      const res = await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'record', studentId, fullName })
+                      });
+                      const data = await res.json();
+                      statusDiv.innerText = data.message;
+                      statusDiv.className = data.status;
+                      playBeep(data.status === 'success' ? 'success' : 'warn');
+                    } catch (e) {
+                      statusDiv.className = 'error';
+                      statusDiv.innerText = 'บันทึกไม่สำเร็จ';
+                    }
+
+                    setTimeout(() => {
+                      isProcessing = false;
+                      if (isScanningLoopActive) {
+                        statusDiv.className = 'success';
+                        statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
+                      }
+                    }, 2500);
+                  }
+                } else if (!isKnown) {
+                  matchStreak = { label: '', count: 0 };
+                }
+              }
+            }
+          }
+        } catch (err) {
+          // ข้ามเฟรมที่ผิดพลาดโดยไม่ให้ลูปหยุดทำงาน
+        }
+      }
+
+      // พัก 150ms หลังประมวลผลรอบนี้เสร็จก่อนเริ่มเฟรมถัดไป (ทำให้ภาพวิดีโอลื่นตลอดเวลา)
+      if (isScanningLoopActive) {
+        setTimeout(() => runDetectionLoop(canvas), 150);
+      }
+    }
 
     function checkInByPhoto(event) {
       const file = event.target.files[0];
@@ -712,9 +738,7 @@
         document.getElementById('tabScanBtn').classList.add('active');
         if (modelsLoaded) loadUsersAndStart();
       } else {
-        if (currentStream) currentStream.getTracks().forEach(track => track.stop());
-        if (detectInterval) clearInterval(detectInterval);
-
+        stopCurrentCamera();
         if (tab === 'summary') {
           document.getElementById('summarySection').style.display = 'block';
           document.getElementById('tabSummaryBtn').classList.add('active');
