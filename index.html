@@ -233,7 +233,6 @@
       font-size: 12px;
     }
 
-    /* กล่องเช็คชื่อแทน / ลา */
     .absent-box {
       margin-top: 16px;
       text-align: left;
@@ -242,6 +241,13 @@
       padding: 12px;
       border-radius: 10px;
       font-size: 13px;
+    }
+    .absent-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
     }
     .absent-item {
       display: flex;
@@ -372,7 +378,10 @@
       </table>
 
       <div class="absent-box" id="absentListBox" style="display:none;">
-        <div style="font-weight:700; color:#c05621; margin-bottom:6px;">ยังไม่เช็คชื่อ (กดบันทึกสถานะแทนได้):</div>
+        <div class="absent-header">
+          <span style="font-weight:700; color:#c05621;">ยังไม่เช็คชื่อ:</span>
+          <button class="btn btn-green" id="checkAllBtn" style="padding:5px 10px; font-size:12.5px;" onclick="recordManualAll()">เช็คชื่อทั้งหมด (มาครบ)</button>
+        </div>
         <div id="absentListContainer"></div>
       </div>
     </div>
@@ -869,8 +878,12 @@
 
         const absentBox = document.getElementById('absentListBox');
         const absentContainer = document.getElementById('absentListContainer');
+        const checkAllBtn = document.getElementById('checkAllBtn');
+
         if (data.absent.length > 0) {
           absentBox.style.display = 'block';
+          checkAllBtn.disabled = false;
+          checkAllBtn.innerText = `เช็คชื่อทั้งหมด (${data.absent.length} คน)`;
           absentContainer.innerHTML = data.absent.map(a => `
             <div class="absent-item">
               <span style="color:#2d3748; font-weight:600;">${a.name}</span>
@@ -917,6 +930,37 @@
       } catch (e) {
         statusDiv.className = 'error';
         statusDiv.innerText = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+      }
+    }
+
+    async function recordManualAll() {
+      if (!latestSummaryData || !latestSummaryData.absent || latestSummaryData.absent.length === 0) return;
+
+      const count = latestSummaryData.absent.length;
+      if (!confirm(`ยืนยันเช็คชื่อให้ทุกคนที่เหลืออยู่ทั้งหมด ${count} คน พร้อมกันใช่หรือไม่?`)) return;
+
+      const checkAllBtn = document.getElementById('checkAllBtn');
+      checkAllBtn.disabled = true;
+      checkAllBtn.innerText = 'กำลังบันทึกทั้งหมด...';
+
+      statusDiv.className = '';
+      statusDiv.innerText = `กำลังบันทึกเช็คชื่อทั้งหมด ${count} คน...`;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'manual_all', students: latestSummaryData.absent })
+        });
+        const data = await res.json();
+        playBeep('success');
+        await loadDailySummary();
+        statusDiv.className = data.status;
+        statusDiv.innerText = data.message;
+      } catch (e) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'บันทึกทั้งหมดไม่สำเร็จ กรุณาลองใหม่';
+        checkAllBtn.disabled = false;
+        checkAllBtn.innerText = `เช็คชื่อทั้งหมด (${count} คน)`;
       }
     }
 
