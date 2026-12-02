@@ -225,21 +225,49 @@
     }
     .badge-ok { background: #c6f6d5; color: #22543d; }
     .badge-late { background: #fed7d7; color: #822727; }
+    .badge-leave { background: #bee3f8; color: #2a4365; }
     .photo-link {
       color: #3182ce;
       text-decoration: none;
       font-weight: 700;
       font-size: 12px;
     }
+
+    /* กล่องเช็คชื่อแทน / ลา */
     .absent-box {
-      margin-top: 14px;
+      margin-top: 16px;
       text-align: left;
       background: #fffaf0;
       border: 1px solid #feebc8;
-      padding: 10px;
+      padding: 12px;
       border-radius: 10px;
       font-size: 13px;
     }
+    .absent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px dashed #fbd38d;
+      gap: 6px;
+    }
+    .absent-item:last-child { border-bottom: none; }
+    .manual-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .btn-mini {
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-mini:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-m-ok { background: #38a169; }
+    .btn-m-sick { background: #3182ce; }
+    .btn-m-leave { background: #805ad5; }
+
     .modal-bg {
       display: none;
       position: fixed;
@@ -320,7 +348,7 @@
         </div>
         <div class="stat-box" style="background:#f0fff4; border-color:#c6f6d5;">
           <div class="stat-num" id="statChecked" style="color:#276749;">-</div>
-          <div class="stat-label">เช็คชื่อแล้ว</div>
+          <div class="stat-label">บันทึกแล้ว</div>
         </div>
         <div class="stat-box" style="background:#fff5f5; border-color:#fed7d7;">
           <div class="stat-num" id="statAbsent" style="color:#9b2c2c;">-</div>
@@ -328,7 +356,7 @@
         </div>
       </div>
 
-      <div style="text-align:left; font-weight:700; font-size:14px; color:#2d3748; margin-top:10px;">รายชื่อที่เช็คชื่อแล้ว</div>
+      <div style="text-align:left; font-weight:700; font-size:14px; color:#2d3748; margin-top:10px;">รายชื่อที่บันทึกแล้ว</div>
       <table class="summary-table">
         <thead>
           <tr>
@@ -344,8 +372,8 @@
       </table>
 
       <div class="absent-box" id="absentListBox" style="display:none;">
-        <div style="font-weight:700; color:#c05621; margin-bottom:4px;">รายชื่อที่ยังไม่เช็คชื่อ:</div>
-        <div id="absentNamesText" style="color:#4a5568; line-height:1.5;"></div>
+        <div style="font-weight:700; color:#c05621; margin-bottom:6px;">ยังไม่เช็คชื่อ (กดบันทึกสถานะแทนได้):</div>
+        <div id="absentListContainer"></div>
       </div>
     </div>
 
@@ -435,7 +463,6 @@
       });
     }
 
-    // แคปภาพหลักฐานจากกล้อง (กลับด้านซ้าย-ขวาให้เหมือนจริง และย่อขนาดให้ส่งไว)
     function captureVideoSnapshot() {
       try {
         const snapCanvas = document.createElement('canvas');
@@ -453,7 +480,6 @@
       }
     }
 
-    // ย่อรูปหลักฐานจากไฟล์อัปโหลด
     function resizeImageToSnapshot(img) {
       try {
         const snapCanvas = document.createElement('canvas');
@@ -818,20 +844,43 @@
         if (data.checkedIn.length === 0) {
           tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#a0aec0;">ยังไม่มีผู้เช็คชื่อในวันนี้</td></tr>';
         } else {
-          tbody.innerHTML = data.checkedIn.map(item => `
-            <tr>
-              <td>${item.name}</td>
-              <td>${item.time}</td>
-              <td><span class="badge ${item.status === 'มาสาย' ? 'badge-late' : 'badge-ok'}">${item.status}</span></td>
-              <td>${item.photoUrl && item.photoUrl.startsWith('http') ? `<a class="photo-link" href="${item.photoUrl}" target="_blank">ดูรูป</a>` : '-'}</td>
-            </tr>
-          `).join('');
+          tbody.innerHTML = data.checkedIn.map(item => {
+            let badgeClass = 'badge-ok';
+            if (item.status === 'มาสาย') badgeClass = 'badge-late';
+            else if (item.status === 'ลาป่วย' || item.status === 'ลากิจ') badgeClass = 'badge-leave';
+
+            let proofHtml = '-';
+            if (item.photoUrl && item.photoUrl.startsWith('http')) {
+              proofHtml = `<a class="photo-link" href="${item.photoUrl}" target="_blank">ดูรูป</a>`;
+            } else if (item.photoUrl) {
+              proofHtml = `<span style="font-size:11px; color:#718096;">${item.photoUrl}</span>`;
+            }
+
+            return `
+              <tr>
+                <td>${item.name}</td>
+                <td>${item.time}</td>
+                <td><span class="badge ${badgeClass}">${item.status}</span></td>
+                <td>${proofHtml}</td>
+              </tr>
+            `;
+          }).join('');
         }
 
         const absentBox = document.getElementById('absentListBox');
+        const absentContainer = document.getElementById('absentListContainer');
         if (data.absent.length > 0) {
           absentBox.style.display = 'block';
-          document.getElementById('absentNamesText').innerText = data.absent.map(a => a.name).join(', ');
+          absentContainer.innerHTML = data.absent.map(a => `
+            <div class="absent-item">
+              <span style="color:#2d3748; font-weight:600;">${a.name}</span>
+              <div class="manual-btns">
+                <button class="btn-mini btn-m-ok" onclick="recordManual('${a.id}', '${a.name}', 'เช็คชื่อแทน', this)">เช็คชื่อ</button>
+                <button class="btn-mini btn-m-sick" onclick="recordManual('${a.id}', '${a.name}', 'ลาป่วย', this)">ลาป่วย</button>
+                <button class="btn-mini btn-m-leave" onclick="recordManual('${a.id}', '${a.name}', 'ลากิจ', this)">ลากิจ</button>
+              </div>
+            </div>
+          `).join('');
         } else {
           absentBox.style.display = 'none';
         }
@@ -844,14 +893,40 @@
       }
     }
 
+    async function recordManual(studentId, fullName, manualStatus, btnEl) {
+      if (!confirm(`ยืนยันบันทึกสถานะ "${manualStatus}" ให้กับ ${fullName} ใช่หรือไม่?`)) return;
+
+      const parentRow = btnEl.closest('.manual-btns');
+      if (parentRow) {
+        parentRow.querySelectorAll('button').forEach(b => b.disabled = true);
+      }
+
+      statusDiv.className = '';
+      statusDiv.innerText = `กำลังบันทึกสถานะ "${manualStatus}" ให้ ${fullName}...`;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'manual', studentId, fullName, manualStatus })
+        });
+        const data = await res.json();
+        playBeep('success');
+        await loadDailySummary();
+        statusDiv.className = data.status;
+        statusDiv.innerText = data.message;
+      } catch (e) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+      }
+    }
+
     function exportSummaryToCSV() {
       if (!latestSummaryData) {
         alert('กรุณารอให้ข้อมูลสรุปโหลดเสร็จก่อนครับ');
         return;
       }
       const d = latestSummaryData;
-      // ใส่ BOM (\uFEFF) เพื่อให้ Excel เปิดภาษาไทยไม่เพี้ยน
-      let csvContent = "\uFEFFวันที่,รหัส,ชื่อ-นามสกุล,เวลาเช็คชื่อ,สถานะ,ลิงก์รูปหลักฐาน\n";
+      let csvContent = "\uFEFFวันที่,รหัส,ชื่อ-นามสกุล,เวลาเช็คชื่อ,สถานะ,หลักฐาน\n";
 
       d.checkedIn.forEach(item => {
         csvContent += `"${d.date}","${item.id}","${item.name}","${item.time}","${item.status}","${item.photoUrl || ''}"\n`;
