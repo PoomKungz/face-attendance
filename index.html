@@ -191,7 +191,34 @@
       line-height: 1.6;
     }
 
-    /* การ์ดสรุป 4 ช่อง */
+    /* แถบเลือกวันที่ดูย้อนหลัง */
+    .date-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: #f7fafc;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .date-picker-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="date"] {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e0;
+      border-radius: 7px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #2d3748;
+      background: #fff;
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -307,7 +334,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" id="tabScanBtn" onclick="switchTab('scan')">สแกนเช็คชื่อ</button>
-      <button class="tab-btn" id="tabSummaryBtn" onclick="switchTab('summary')">สรุปวันนี้</button>
+      <button class="tab-btn" id="tabSummaryBtn" onclick="switchTab('summary')">สรุป / ย้อนหลัง</button>
       <button class="tab-btn" id="tabRegBtn" onclick="switchTab('register')">เพิ่มรายชื่อ</button>
     </div>
 
@@ -340,13 +367,16 @@
       <div class="user-list" id="registeredCount">รายชื่อในระบบ: กำลังตรวจสอบ...</div>
     </div>
 
-    <!-- ส่วนที่ 2: สรุปผลการเช็คชื่อวันนี้ -->
+    <!-- ส่วนที่ 2: สรุปผลการเช็คชื่อและดูย้อนหลัง -->
     <div id="summarySection" style="display: none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px;">
-        <span id="summaryDateText" style="font-size:13px; font-weight:700; color:#4a5568;">วันที่: -</span>
-        <div style="display:flex; gap:6px;">
-          <button class="btn btn-green" style="padding:6px 10px; font-size:12.5px;" onclick="exportSummaryToCSV()">ดาวน์โหลด CSV</button>
-          <button class="btn" style="padding:6px 10px; font-size:12.5px;" onclick="loadDailySummary()">รีเฟรช</button>
+      <div class="date-toolbar">
+        <div class="date-picker-group">
+          <label for="summaryDateInput" style="font-size:13px; font-weight:700; color:#4a5568;">วันที่:</label>
+          <input type="date" id="summaryDateInput" onchange="loadDailySummary()">
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="btn btn-green" style="padding:6px 9px; font-size:12px;" onclick="exportSummaryToCSV()">ดาวน์โหลด CSV</button>
+          <button class="btn" style="padding:6px 9px; font-size:12px;" onclick="loadDailySummary()">รีเฟรช</button>
         </div>
       </div>
 
@@ -365,11 +395,11 @@
         </div>
         <div class="stat-box" style="background:#fff5f5; border-color:#fed7d7;">
           <div class="stat-num" id="statAbsent" style="color:#9b2c2c;">-</div>
-          <div class="stat-label">ยังไม่เช็คชื่อ</div>
+          <div class="stat-label">ขาดเรียน</div>
         </div>
       </div>
 
-      <div style="text-align:left; font-weight:700; font-size:14px; color:#2d3748; margin-top:10px;">รายชื่อที่บันทึกแล้ว</div>
+      <div style="text-align:left; font-weight:700; font-size:14px; color:#2d3748; margin-top:10px;">รายชื่อที่มาเรียน / ลา</div>
       <table class="summary-table">
         <thead>
           <tr>
@@ -386,7 +416,7 @@
 
       <div class="absent-box" id="absentListBox" style="display:none;">
         <div class="absent-header">
-          <span style="font-weight:700; color:#c05621;">ยังไม่เช็คชื่อ:</span>
+          <span style="font-weight:700; color:#c05621;" id="absentTitleText">ไม่มา / ยังไม่เช็คชื่อ:</span>
           <button class="btn btn-green" id="checkAllBtn" style="padding:5px 10px; font-size:12.5px;" onclick="recordManualAll()">เช็คชื่อทั้งหมด (มาครบ)</button>
         </div>
         <div id="absentListContainer"></div>
@@ -429,6 +459,8 @@
     const video = document.getElementById('video');
     const statusDiv = document.getElementById('status');
     const cameraSelect = document.getElementById('cameraSelect');
+    const summaryDateInput = document.getElementById('summaryDateInput');
+
     let isProcessing = false;
     let isScanningLoopActive = false;
     let isCameraPaused = false;
@@ -440,6 +472,15 @@
     let latestSummaryData = null;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+
+    // ตั้งค่าวันที่เริ่มต้นในช่อง Date Picker เป็นวันนี้ตามเวลาไทย
+    function getTodayISO() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      const localISOTime = new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+      return localISOTime;
+    }
+    summaryDateInput.value = getTodayISO();
 
     function playBeep(type = 'success') {
       try {
@@ -844,18 +885,18 @@
     }
 
     async function loadDailySummary() {
+      const selectedDate = summaryDateInput.value || getTodayISO();
       statusDiv.className = '';
-      statusDiv.innerText = 'กำลังโหลดข้อมูลสรุปการเช็คชื่อวันนี้...';
+      statusDiv.innerText = `กำลังโหลดข้อมูลสรุปวันที่ ${selectedDate}...`;
+
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=summary`);
+        const res = await fetch(`${SCRIPT_URL}?action=summary&date=${encodeURIComponent(selectedDate)}`);
         const data = await res.json();
         latestSummaryData = data;
 
-        // แยกนับจำนวนคนลาป่วย/ลากิจ ออกจากคนมาเรียนจริง
         const leaveCount = data.checkedIn.filter(item => item.status === 'ลาป่วย' || item.status === 'ลากิจ').length;
         const presentCount = data.checkedIn.length - leaveCount;
 
-        document.getElementById('summaryDateText').innerText = `วันที่: ${data.date}`;
         document.getElementById('statTotal').innerText = data.total;
         document.getElementById('statChecked').innerText = presentCount;
         document.getElementById('statLeave').innerText = leaveCount;
@@ -863,7 +904,7 @@
 
         const tbody = document.getElementById('checkedTableBody');
         if (data.checkedIn.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#a0aec0;">ยังไม่มีผู้เช็คชื่อในวันนี้</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#a0aec0;">ไม่มีข้อมูลมาเรียนหรือลาในวันที่เลือก</td></tr>';
         } else {
           tbody.innerHTML = data.checkedIn.map(item => {
             let badgeClass = 'badge-ok';
@@ -891,9 +932,11 @@
         const absentBox = document.getElementById('absentListBox');
         const absentContainer = document.getElementById('absentListContainer');
         const checkAllBtn = document.getElementById('checkAllBtn');
+        const absentTitleText = document.getElementById('absentTitleText');
 
         if (data.absent.length > 0) {
           absentBox.style.display = 'block';
+          absentTitleText.innerText = data.isToday ? 'ยังไม่เช็คชื่อ:' : 'ไม่มาเรียนในวันนี้:';
           checkAllBtn.disabled = false;
           checkAllBtn.innerText = `เช็คชื่อทั้งหมด (${data.absent.length} คน)`;
           absentContainer.innerHTML = data.absent.map(a => `
@@ -911,15 +954,16 @@
         }
 
         statusDiv.className = 'success';
-        statusDiv.innerText = 'อัปเดตข้อมูลสรุปวันนี้เรียบร้อยแล้ว';
+        statusDiv.innerText = `แสดงข้อมูลสรุปวันที่ ${data.date} เรียบร้อยแล้ว`;
       } catch (e) {
         statusDiv.className = 'error';
-        statusDiv.innerText = 'โหลดข้อมูลสรุปไม่สำเร็จ';
+        statusDiv.innerText = 'โหลดข้อมูลสรุปไม่สำเร็จ (กรุณาอัปเดตโค้ด Apps Script ก่อน)';
       }
     }
 
     async function recordManual(studentId, fullName, manualStatus, btnEl) {
-      if (!confirm(`ยืนยันบันทึกสถานะ "${manualStatus}" ให้กับ ${fullName} ใช่หรือไม่?`)) return;
+      const targetDate = summaryDateInput.value || getTodayISO();
+      if (!confirm(`ยืนยันบันทึกสถานะ "${manualStatus}" ให้กับ ${fullName} (วันที่ ${targetDate}) ใช่หรือไม่?`)) return;
 
       const parentRow = btnEl.closest('.manual-btns');
       if (parentRow) {
@@ -932,7 +976,7 @@
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'manual', studentId, fullName, manualStatus })
+          body: JSON.stringify({ action: 'manual', studentId, fullName, manualStatus, targetDate })
         });
         const data = await res.json();
         playBeep('success');
@@ -948,8 +992,9 @@
     async function recordManualAll() {
       if (!latestSummaryData || !latestSummaryData.absent || latestSummaryData.absent.length === 0) return;
 
+      const targetDate = summaryDateInput.value || getTodayISO();
       const count = latestSummaryData.absent.length;
-      if (!confirm(`ยืนยันเช็คชื่อให้ทุกคนที่เหลืออยู่ทั้งหมด ${count} คน พร้อมกันใช่หรือไม่?`)) return;
+      if (!confirm(`ยืนยันเช็คชื่อให้ทุกคนที่เหลืออยู่ทั้งหมด ${count} คน (วันที่ ${targetDate}) พร้อมกันใช่หรือไม่?`)) return;
 
       const checkAllBtn = document.getElementById('checkAllBtn');
       checkAllBtn.disabled = true;
@@ -961,7 +1006,7 @@
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'manual_all', students: latestSummaryData.absent })
+          body: JSON.stringify({ action: 'manual_all', students: latestSummaryData.absent, targetDate })
         });
         const data = await res.json();
         playBeep('success');
