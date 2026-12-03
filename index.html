@@ -183,7 +183,6 @@
       justify-content: center;
       box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 8px 20px -6px rgba(15, 23, 42, 0.2);
     }
-    /* กรอบเล็งสแกนมุมกล้อง */
     .scanner-corners {
       position: absolute;
       inset: 16px;
@@ -368,7 +367,7 @@
     .table-wrap {
       border: 1px solid var(--border);
       border-radius: 12px;
-      overflow: hidden;
+      overflow-x: auto;
       margin-top: 8px;
     }
     .summary-table {
@@ -378,24 +377,27 @@
       text-align: left;
     }
     .summary-table th, .summary-table td {
-      padding: 9px 8px;
+      padding: 9px 7px;
       border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
     }
     .summary-table th {
       background: #f8fafc;
       color: #475569;
       font-weight: 700;
       font-size: 12.5px;
+      white-space: nowrap;
     }
     .summary-table tr:last-child td { border-bottom: none; }
     .summary-table tr:hover td { background: #f8fafc; }
 
     .badge {
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 20px;
       font-size: 11.5px;
       font-weight: 700;
       display: inline-block;
+      white-space: nowrap;
     }
     .badge-ok { background: #d1fae5; color: #065f46; }
     .badge-late { background: #fee2e2; color: #991b1b; }
@@ -404,10 +406,29 @@
       color: var(--primary);
       text-decoration: none;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11.5px;
       background: var(--primary-light);
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 6px;
+      white-space: nowrap;
+      display: inline-block;
+    }
+    .btn-edit-row {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-edit-row:hover {
+      background: #e2e8f0;
+      color: #0f172a;
     }
 
     .absent-box {
@@ -468,7 +489,7 @@
       background: #fff;
       padding: 24px;
       border-radius: 20px;
-      max-width: 330px;
+      max-width: 340px;
       width: 100%;
       text-align: center;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
@@ -487,6 +508,37 @@
       outline: none;
     }
     .pin-input:focus { border-color: var(--primary); }
+
+    .edit-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .edit-opt-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.15s;
+    }
+    .edit-opt-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .edit-opt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .opt-present { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .opt-late { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .opt-sick { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+    .opt-leave { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+    .opt-absent {
+      grid-column: span 2;
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
   </style>
 </head>
 <body>
@@ -624,10 +676,11 @@
               <th>เวลา</th>
               <th>สถานะ</th>
               <th>หลักฐาน</th>
+              <th>จัดการ</th>
             </tr>
           </thead>
           <tbody id="checkedTableBody">
-            <tr><td colspan="4" style="text-align:center; color:#94a3b8;">กำลังโหลดข้อมูล...</td></tr>
+            <tr><td colspan="5" style="text-align:center; color:#94a3b8;">กำลังโหลดข้อมูล...</td></tr>
           </tbody>
         </table>
       </div>
@@ -685,6 +738,25 @@
     </div>
   </div>
 
+  <!-- หน้าต่างแก้ไขสถานะรายบุคคล -->
+  <div class="modal-bg" id="editStatusModal" onclick="closeEditModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 style="margin:0 0 4px; color:#0f172a;">แก้ไขสถานะการเช็คชื่อ</h3>
+      <div id="editStudentName" style="font-size:15px; font-weight:700; color:#2563eb; margin-bottom:4px;"></div>
+      <div id="editCurrentStatus" style="font-size:12.5px; color:#64748b;"></div>
+
+      <div class="edit-options-grid" id="editOptionsGrid">
+        <button class="edit-opt-btn opt-present" onclick="confirmEditStatus('ปกติ')">ปกติ</button>
+        <button class="edit-opt-btn opt-late" onclick="confirmEditStatus('มาสาย')">มาสาย</button>
+        <button class="edit-opt-btn opt-sick" onclick="confirmEditStatus('ลาป่วย')">ลาป่วย</button>
+        <button class="edit-opt-btn opt-leave" onclick="confirmEditStatus('ลากิจ')">ลากิจ</button>
+        <button class="edit-opt-btn opt-absent" onclick="confirmEditStatus('ขาดเรียน')">ลบออก (เปลี่ยนเป็นขาดเรียน)</button>
+      </div>
+
+      <button class="btn" style="width:100%; background:#94a3b8; box-shadow:none;" onclick="closeEditModal()">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4LE53Q2cBZ0GLtptE22yZUyqPC_0jCPWFUMW1yrMGtL9zNg0T0fLQ1n8lERGLcjUSUA/exec';
 
@@ -705,6 +777,7 @@
 
     let adminPin = sessionStorage.getItem('verified_admin_pin') || '';
     let pendingAdminCallback = null;
+    let editingTarget = null;
 
     const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
 
@@ -796,6 +869,55 @@
 
       submitBtn.disabled = false;
       submitBtn.innerText = 'ยืนยัน';
+    }
+
+    function openEditModal(studentId, fullName, currentStatus) {
+      requireAdmin(() => {
+        editingTarget = { studentId, fullName, currentStatus };
+        document.getElementById('editStudentName').innerText = fullName;
+        document.getElementById('editCurrentStatus').innerText = `สถานะปัจจุบัน: ${currentStatus}`;
+        document.querySelectorAll('#editOptionsGrid button').forEach(b => b.disabled = false);
+        document.getElementById('editStatusModal').style.display = 'flex';
+      });
+    }
+
+    function closeEditModal() {
+      document.getElementById('editStatusModal').style.display = 'none';
+      editingTarget = null;
+    }
+
+    async function confirmEditStatus(newStatus) {
+      if (!editingTarget) return;
+      const { studentId, fullName } = editingTarget;
+      const targetDate = summaryDateInput.value || getTodayISO();
+
+      document.querySelectorAll('#editOptionsGrid button').forEach(b => b.disabled = true);
+      statusDiv.className = '';
+      statusDiv.innerText = `กำลังอัปเดตสถานะของ ${fullName} เป็น "${newStatus}"...`;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'edit_status',
+            pin: adminPin,
+            studentId,
+            fullName,
+            newStatus,
+            targetDate
+          })
+        });
+        const data = await res.json();
+        closeEditModal();
+        playBeep(data.status === 'success' ? 'success' : 'warn');
+        await loadDailySummary();
+        statusDiv.className = data.status;
+        statusDiv.innerText = data.message;
+      } catch (e) {
+        closeEditModal();
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'แก้ไขสถานะไม่สำเร็จ กรุณาลองใหม่';
+      }
     }
 
     function getTodayISO() {
@@ -1227,7 +1349,7 @@
 
         const tbody = document.getElementById('checkedTableBody');
         if (data.checkedIn.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">ไม่มีข้อมูลมาเรียนหรือลาในวันที่เลือก</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:16px;">ไม่มีข้อมูลมาเรียนหรือลาในวันที่เลือก</td></tr>';
         } else {
           tbody.innerHTML = data.checkedIn.map(item => {
             let badgeClass = 'badge-ok';
@@ -1244,9 +1366,12 @@
             return `
               <tr>
                 <td style="font-weight:600; color:#1e293b;">${item.name}</td>
-                <td style="color:#475569;">${item.time}</td>
+                <td style="color:#475569; font-size:12px;">${item.time}</td>
                 <td><span class="badge ${badgeClass}">${item.status}</span></td>
                 <td>${proofHtml}</td>
+                <td>
+                  <button class="btn-edit-row" onclick="openEditModal('${item.id}', '${item.name}', '${item.status}')">แก้ไข</button>
+                </td>
               </tr>
             `;
           }).join('');
