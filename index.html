@@ -9,7 +9,6 @@
   <style>
     :root {
       --primary: #2563eb;
-      --primary-dark: #1d4ed8;
       --primary-light: #eff6ff;
       --success: #10b981;
       --warning: #f59e0b;
@@ -24,7 +23,7 @@
       font-family: 'Sarabun', sans-serif;
       background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 50%, #dbeafe 100%);
       margin: 0;
-      padding: 18px 14px;
+      padding: 16px 12px;
       display: flex;
       justify-content: center;
       min-height: 100vh;
@@ -32,13 +31,12 @@
     }
 
     .card {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
+      background: #ffffff;
       width: 100%;
       max-width: 540px;
-      padding: 22px;
-      border-radius: 24px;
-      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.12), 0 0 1px rgba(15, 23, 42, 0.1);
+      padding: 20px;
+      border-radius: 22px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
       text-align: center;
       height: fit-content;
     }
@@ -47,7 +45,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       gap: 8px;
     }
     .title-group {
@@ -65,21 +63,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
       flex-shrink: 0;
     }
-    h2 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--text-main);
-      line-height: 1.2;
-    }
-    .subtitle {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
+    h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
+    .subtitle { font-size: 11px; color: var(--text-muted); font-weight: 500; }
 
     .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .top-btn {
@@ -95,9 +82,7 @@
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
-    .top-btn:hover { background: #f1f5f9; transform: translateY(-1px); }
     .admin-unlocked {
       background: #ecfdf5 !important;
       border-color: #6ee7b7 !important;
@@ -107,7 +92,7 @@
     .tabs {
       display: flex;
       gap: 6px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       background: #f1f5f9;
       padding: 5px;
       border-radius: 14px;
@@ -123,29 +108,27 @@
       border-radius: 10px;
       font-family: 'Sarabun', sans-serif;
       font-weight: 700;
-      font-size: 13.5px;
+      font-size: 13px;
       cursor: pointer;
       background: transparent;
       color: var(--text-muted);
-      transition: all 0.2s ease;
     }
     .tab-btn.active {
       background: #ffffff;
       color: var(--primary);
-      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     #status {
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 12px;
       font-weight: 600;
       font-size: 13.5px;
       background: #f8fafc;
       border: 1px solid var(--border);
       color: #334155;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       line-height: 1.5;
-      transition: all 0.25s ease;
     }
     .success { background: #ecfdf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
     .duplicate { background: #fffbeb !important; border-color: #fde68a !important; color: #92400e !important; }
@@ -158,18 +141,16 @@
     }
     select {
       flex: 1;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-family: 'Sarabun', sans-serif;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: #334155;
       background: #f8fafc;
       min-width: 0;
-      outline: none;
     }
-    select:focus { border-color: var(--primary); background: #fff; }
 
     .video-wrapper {
       position: relative;
@@ -181,38 +162,24 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 8px 20px -6px rgba(15, 23, 42, 0.2);
     }
-    .scanner-corners {
+    .scanner-corners, .scanner-corners-bottom {
       position: absolute;
       inset: 16px;
       pointer-events: none;
       z-index: 3;
     }
-    .scanner-corners::before, .scanner-corners::after {
+    .scanner-corners::before, .scanner-corners::after,
+    .scanner-corners-bottom::before, .scanner-corners-bottom::after {
       content: '';
       position: absolute;
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-color: rgba(255, 255, 255, 0.65);
       border-style: solid;
     }
     .scanner-corners::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
     .scanner-corners::after { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
-    .scanner-corners-bottom {
-      position: absolute;
-      inset: 16px;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .scanner-corners-bottom::before, .scanner-corners-bottom::after {
-      content: '';
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      border-color: rgba(255, 255, 255, 0.65);
-      border-style: solid;
-    }
     .scanner-corners-bottom::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
     .scanner-corners-bottom::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
 
@@ -222,6 +189,9 @@
       object-fit: cover;
       display: block;
       transform: scaleX(-1);
+    }
+    video.no-mirror {
+      transform: scaleX(1);
     }
     canvas {
       position: absolute;
@@ -236,8 +206,7 @@
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.9);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.92);
       color: #fff;
       flex-direction: column;
       align-items: center;
@@ -248,35 +217,29 @@
 
     .btn {
       font-family: 'Sarabun', sans-serif;
-      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      background: #2563eb;
       color: white;
       border: none;
-      padding: 9px 13px;
+      padding: 9px 12px;
       border-radius: 10px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); }
-    .btn:active:not(:disabled) { transform: scale(0.98); }
-    .btn:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
-
-    .btn-green { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25); }
-    .btn-yellow { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25); color: #fff; }
+    .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .btn-green { background: #10b981; }
+    .btn-yellow { background: #f59e0b; color: #fff; }
     .btn-orange {
-      background: linear-gradient(135deg, #ea580c, #f97316);
-      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+      background: #ea580c;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       width: 100%;
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 12px;
-      font-size: 14.5px;
+      font-size: 14px;
       border-radius: 12px;
     }
     .btn-full { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; border-radius: 12px; }
@@ -291,12 +254,6 @@
       font-family: 'Sarabun', sans-serif;
       font-size: 14px;
       background: #f8fafc;
-      transition: border-color 0.2s;
-    }
-    .form-group input[type="text"]:focus {
-      outline: none;
-      border-color: var(--primary);
-      background: #fff;
     }
     #previewImg {
       width: 150px;
@@ -306,11 +263,10 @@
       margin: 12px auto;
       display: none;
       border: 3px solid var(--primary);
-      box-shadow: 0 8px 16px rgba(37, 99, 235, 0.15);
     }
 
     .user-list {
-      margin-top: 14px;
+      margin-top: 12px;
       text-align: left;
       font-size: 13px;
       color: var(--text-muted);
@@ -332,11 +288,7 @@
       border-radius: 12px;
       border: 1px solid var(--border);
     }
-    .date-picker-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .date-picker-group { display: flex; align-items: center; gap: 6px; }
     input[type="date"] {
       padding: 6px 9px;
       border: 1px solid #cbd5e1;
@@ -359,7 +311,6 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 4px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
     }
     .stat-num { font-size: 22px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
     .stat-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
@@ -388,8 +339,6 @@
       font-size: 12.5px;
       white-space: nowrap;
     }
-    .summary-table tr:last-child td { border-bottom: none; }
-    .summary-table tr:hover td { background: #f8fafc; }
 
     .badge {
       padding: 3px 8px;
@@ -424,11 +373,6 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s;
-    }
-    .btn-edit-row:hover {
-      background: #e2e8f0;
-      color: #0f172a;
     }
 
     .absent-box {
@@ -466,10 +410,7 @@
       font-weight: 700;
       cursor: pointer;
       color: #fff;
-      transition: opacity 0.15s;
     }
-    .btn-mini:hover:not(:disabled) { opacity: 0.9; }
-    .btn-mini:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-m-ok { background: #10b981; }
     .btn-m-sick { background: #3b82f6; }
     .btn-m-leave { background: #8b5cf6; }
@@ -478,8 +419,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.7);
       justify-content: center;
       align-items: center;
       z-index: 999;
@@ -492,7 +432,6 @@
       max-width: 340px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     }
     .pin-input {
       width: 100%;
@@ -505,10 +444,7 @@
       font-family: 'Sarabun', sans-serif;
       font-weight: 700;
       margin-bottom: 12px;
-      outline: none;
     }
-    .pin-input:focus { border-color: var(--primary); }
-
     .edit-options-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -525,10 +461,7 @@
       font-weight: 700;
       cursor: pointer;
       color: var(--text-main);
-      transition: all 0.15s;
     }
-    .edit-opt-btn:hover:not(:disabled) { transform: translateY(-1px); }
-    .edit-opt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .opt-present { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
     .opt-late { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
     .opt-sick { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
@@ -561,42 +494,16 @@
 
       <div class="header-actions">
         <button class="top-btn" id="adminStatusBtn" onclick="handleAdminButtonClick()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
           <span id="adminBtnLabel">ผู้ดูแล (ล็อก)</span>
         </button>
-        <button class="top-btn" onclick="openQrModal()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
-          QR
-        </button>
+        <button class="top-btn" onclick="openQrModal()">QR</button>
       </div>
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" id="tabScanBtn" onclick="switchTab('scan')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-          <circle cx="12" cy="13" r="4"></circle>
-        </svg>
-        สแกนเช็คชื่อ
-      </button>
-      <button class="tab-btn" id="tabSummaryBtn" onclick="switchTab('summary')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>
-        </svg>
-        สรุป / ย้อนหลัง
-      </button>
-      <button class="tab-btn" id="tabRegBtn" onclick="switchTab('register')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle>
-          <line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line>
-        </svg>
-        เพิ่มรายชื่อ
-      </button>
+      <button class="tab-btn active" id="tabScanBtn" onclick="switchTab('scan')">สแกนเช็คชื่อ</button>
+      <button class="tab-btn" id="tabSummaryBtn" onclick="switchTab('summary')">สรุป / ย้อนหลัง</button>
+      <button class="tab-btn" id="tabRegBtn" onclick="switchTab('register')">เพิ่มรายชื่อ</button>
     </div>
 
     <div id="status">กำลังโหลดโมเดล AI กรุณารอสักครู่...</div>
@@ -607,8 +514,9 @@
         <select id="cameraSelect" onchange="startSelectedCamera()">
           <option value="">-- กำลังค้นหากล้อง --</option>
         </select>
+        <button class="btn" id="flipBtn" onclick="toggleMirrorCamera()">กลับด้าน</button>
         <button class="btn btn-yellow" id="pauseBtn" onclick="toggleCameraPause()">พักกล้อง</button>
-        <button class="btn btn-green" onclick="initCamerasAndStart()">รีเฟรช</button>
+        <button class="btn btn-green" onclick="startSelectedCamera()">รีเฟรช</button>
       </div>
 
       <div class="video-wrapper">
@@ -623,11 +531,6 @@
       </div>
 
       <label for="uploadCheckIn" class="btn btn-orange">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-          <circle cx="8.5" cy="8.5" r="1.5"></circle>
-          <polyline points="21 15 16 10 5 21"></polyline>
-        </svg>
         ถ่ายรูป / อัปโหลดรูปภาพเพื่อเช็คชื่อ
       </label>
       <input type="file" id="uploadCheckIn" accept="image/*" style="display:none;" onchange="checkInByPhoto(event)">
@@ -732,7 +635,7 @@
       <input type="password" inputmode="numeric" maxlength="6" id="pinInput" class="pin-input" placeholder="••••" onkeydown="if(event.key==='Enter') submitPin()">
       <div id="pinErrorText" style="color:#dc2626; font-size:13px; font-weight:600; margin-bottom:8px; display:none;"></div>
       <div style="display:flex; gap:8px;">
-        <button class="btn" style="flex:1; background:#94a3b8; box-shadow:none;" onclick="closePinModal()">ยกเลิก</button>
+        <button class="btn" style="flex:1; background:#94a3b8;" onclick="closePinModal()">ยกเลิก</button>
         <button class="btn btn-green" style="flex:1;" id="pinSubmitBtn" onclick="submitPin()">ยืนยัน</button>
       </div>
     </div>
@@ -753,7 +656,7 @@
         <button class="edit-opt-btn opt-absent" onclick="confirmEditStatus('ขาดเรียน')">ลบออก (เปลี่ยนเป็นขาดเรียน)</button>
       </div>
 
-      <button class="btn" style="width:100%; background:#94a3b8; box-shadow:none;" onclick="closeEditModal()">ปิดหน้าต่าง</button>
+      <button class="btn" style="width:100%; background:#94a3b8;" onclick="closeEditModal()">ปิดหน้าต่าง</button>
     </div>
   </div>
 
@@ -766,8 +669,9 @@
     const summaryDateInput = document.getElementById('summaryDateInput');
 
     let isProcessing = false;
-    let isScanningLoopActive = false;
     let isCameraPaused = false;
+    let isMirrored = true;
+    let detectionTimer = null;
     let currentStream = null;
     let faceMatcher = null;
     let modelsLoaded = false;
@@ -973,8 +877,10 @@
         snapCanvas.width = targetW;
         snapCanvas.height = targetH;
         const ctx = snapCanvas.getContext('2d');
-        ctx.translate(targetW, 0);
-        ctx.scale(-1, 1);
+        if (isMirrored) {
+          ctx.translate(targetW, 0);
+          ctx.scale(-1, 1);
+        }
         ctx.drawImage(video, 0, 0, targetW, targetH);
         return snapCanvas.toDataURL('image/jpeg', 0.75);
       } catch (e) {
@@ -1005,14 +911,16 @@
           faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
         ]);
         modelsLoaded = true;
-        await loadUsersAndStart();
+        // เปิดกล้องทันทีพร้อมโหลดรายชื่อ (ไม่รอกัน)
+        initCameraSmooth();
+        await loadUsersOnly();
       } catch (err) {
         statusDiv.className = 'error';
         statusDiv.innerText = 'โหลดโมเดลไม่สำเร็จ: ' + err.message;
       }
     });
 
-    async function loadUsersAndStart() {
+    async function loadUsersOnly() {
       statusDiv.className = '';
       statusDiv.innerText = '2/3 กำลังดึงรายชื่อและรูปภาพจาก Sheets...';
       try {
@@ -1032,10 +940,14 @@
 
         for (const u of users) {
           try {
+            if (!u.image || !u.image.startsWith('data:image')) {
+              failedNames.push(u.name);
+              continue;
+            }
             const img = await loadImageSafe(u.image);
             const detection = await faceapi.detectSingleFace(
               img,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.25 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.25 })
             )
             .withFaceLandmarks()
             .withFaceDescriptor();
@@ -1052,31 +964,46 @@
 
         let summaryText = `รายชื่อที่พร้อมสแกน: <strong>${descriptors.length}</strong> จาก ${users.length} คน`;
         if (failedNames.length > 0) {
-          summaryText += `<br><span style="color:#dc2626;">*รูปที่ตรวจไม่พบใบหน้า: ${failedNames.join(', ')}</span>`;
+          summaryText += `<br><span style="color:#dc2626; font-size:12px;">*รูปที่ตรวจไม่พบใบหน้า (${failedNames.length} คน): ${failedNames.slice(0, 5).join(', ')}${failedNames.length > 5 ? '...' : ''}</span>`;
         }
         document.getElementById('registeredCount').innerHTML = summaryText;
 
         if (descriptors.length > 0) {
           faceMatcher = new faceapi.FaceMatcher(descriptors, 0.48);
-          await initCamerasAndStart();
+          statusDiv.className = 'success';
+          statusDiv.innerText = 'ระบบพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
         } else {
-          statusDiv.className = 'error';
-          statusDiv.innerText = 'ไม่พบใบหน้าในรูปที่ลงทะเบียน กรุณาอัปโหลดรูปใหม่';
+          faceMatcher = null;
+          statusDiv.className = 'duplicate';
+          statusDiv.innerText = 'กล้องทำงานปกติ แต่ยังไม่มีรูปใบหน้าที่พร้อมสแกน (กรุณาเพิ่มรายชื่อหรืออัปโหลดรูปใหม่)';
         }
       } catch (err) {
         statusDiv.className = 'error';
-        statusDiv.innerText = 'ดึงข้อมูลไม่สำเร็จ: ' + err.message;
+        statusDiv.innerText = 'ดึงข้อมูลรายชื่อไม่สำเร็จ: ' + err.message;
       }
     }
 
     function stopCurrentCamera() {
-      isScanningLoopActive = false;
+      if (detectionTimer) {
+        clearTimeout(detectionTimer);
+        detectionTimer = null;
+      }
       if (currentStream) {
-        currentStream.getTracks().forEach(track => track.stop());
+        currentStream.getTracks().forEach(track => {
+          try { track.stop(); } catch (e) {}
+        });
         currentStream = null;
       }
-      video.pause();
       video.srcObject = null;
+    }
+
+    function toggleMirrorCamera() {
+      isMirrored = !isMirrored;
+      if (isMirrored) {
+        video.classList.remove('no-mirror');
+      } else {
+        video.classList.add('no-mirror');
+      }
     }
 
     function toggleCameraPause() {
@@ -1090,7 +1017,7 @@
         pauseBtn.innerText = 'เปิดกล้อง';
         pauseBtn.className = 'btn btn-green';
         statusDiv.className = 'duplicate';
-        statusDiv.innerText = 'พักการทำงานกล้องชั่วคราว (กด "เปิดกล้อง" เมื่อต้องการสแกนต่อ)';
+        statusDiv.innerText = 'พักการทำงานกล้องชั่วคราว';
       } else {
         isCameraPaused = false;
         overlay.style.display = 'none';
@@ -1100,7 +1027,8 @@
       }
     }
 
-    async function initCamerasAndStart() {
+    // เปิดกล้องครั้งเดียวแบบไม่สลับสตรีมซ้ำซ้อน (แก้ปัญหาภาพค้างบนมือถือและ Iriun)
+    async function initCameraSmooth() {
       isCameraPaused = false;
       document.getElementById('pausedOverlay').style.display = 'none';
       const pauseBtn = document.getElementById('pauseBtn');
@@ -1108,9 +1036,11 @@
       pauseBtn.className = 'btn btn-yellow';
 
       stopCurrentCamera();
+
       try {
+        // ขอสิทธิ์และเปิดกล้องเริ่มต้น (กล้องหน้าบนมือถือ หรือกล้องหลักบนคอม)
         currentStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } },
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
         });
         video.srcObject = currentStream;
@@ -1120,29 +1050,22 @@
         const activeDeviceId = activeTrack ? activeTrack.getSettings().deviceId : '';
 
         const devices = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = devices.filter(device => device.kind === 'videoinput');
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
 
         cameraSelect.innerHTML = '';
-        let iriunDeviceId = '';
         videoDevices.forEach((device, index) => {
           const option = document.createElement('option');
           option.value = device.deviceId;
           option.text = device.label || `กล้องตัวที่ ${index + 1}`;
           cameraSelect.appendChild(option);
-          if (option.text.toLowerCase().includes('iriun')) {
-            iriunDeviceId = device.deviceId;
-          }
         });
 
-        if (iriunDeviceId && iriunDeviceId !== activeDeviceId) {
-          cameraSelect.value = iriunDeviceId;
-          await startSelectedCamera();
-        } else if (activeDeviceId) {
+        if (activeDeviceId) {
           cameraSelect.value = activeDeviceId;
         }
       } catch (err) {
         statusDiv.className = 'duplicate';
-        statusDiv.innerText = 'ไม่ได้เปิดกล้องสด — สามารถกดปุ่มสีส้มด้านล่างเพื่อถ่ายรูป/อัปโหลดเช็คชื่อได้';
+        statusDiv.innerText = 'เปิดกล้องสดไม่ได้ — กดปุ่มสีส้มด้านล่างเพื่อถ่ายรูป/อัปโหลดเช็คชื่อได้';
       }
     }
 
@@ -1154,10 +1077,14 @@
       pauseBtn.className = 'btn btn-yellow';
 
       stopCurrentCamera();
+
+      // รอ 200ms ให้ฮาร์ดแวร์กล้องคืนทรัพยากรให้เสร็จก่อนเปิดใหม่ (ป้องกันกล้องค้าง)
+      await new Promise(r => setTimeout(r, 200));
+
       const deviceId = cameraSelect.value;
       const constraints = deviceId
-        ? { video: { deviceId: { exact: deviceId }, width: { ideal: 480 }, height: { ideal: 360 } }, audio: false }
-        : { video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false };
+        ? { video: { deviceId: { exact: deviceId } }, audio: false }
+        : { video: { facingMode: 'user' }, audio: false };
 
       try {
         currentStream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -1165,122 +1092,136 @@
         await video.play();
       } catch (err) {
         statusDiv.className = 'error';
-        statusDiv.innerText = 'เปิดกล้องที่เลือกไม่สำเร็จ: ' + err.message;
+        statusDiv.innerText = 'เปิดกล้องที่เลือกไม่สำเร็จ กรุณาลองเลือกกล้องตัวอื่นในรายการ';
       }
     }
 
     video.addEventListener('playing', () => {
-      statusDiv.className = 'success';
-      statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
       const oldCanvas = document.querySelector('canvas');
       if (oldCanvas) oldCanvas.remove();
 
       const canvas = faceapi.createCanvasFromMedia(video);
       document.querySelector('.video-wrapper').append(canvas);
 
-      if (!isScanningLoopActive) {
-        isScanningLoopActive = true;
-        runDetectionLoop(canvas);
-      }
+      if (detectionTimer) clearTimeout(detectionTimer);
+      scheduleNextDetection(canvas);
     });
 
-    async function runDetectionLoop(canvas) {
-      if (!isScanningLoopActive || isCameraPaused) return;
+    function scheduleNextDetection(canvas) {
+      if (isCameraPaused || !currentStream) return;
+      detectionTimer = setTimeout(async () => {
+        await detectFrameOnce(canvas);
+        scheduleNextDetection(canvas);
+      }, 300); // หน่วง 300ms ต่อเฟรม ไม่ให้กิน CPU จนวิดีโอค้าง
+    }
 
-      if (!isProcessing && !video.paused && !video.ended && faceMatcher && video.videoWidth > 0) {
-        try {
-          const displaySize = { width: video.clientWidth, height: video.clientHeight };
-          if (displaySize.width > 0 && displaySize.height > 0) {
-            faceapi.matchDimensions(canvas, displaySize);
+    async function detectFrameOnce(canvas) {
+      if (isProcessing || video.paused || video.ended || video.videoWidth === 0) return;
 
-            const detections = await faceapi.detectAllFaces(
-              video,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 })
-            )
-            .withFaceLandmarks()
-            .withFaceDescriptors();
+      const displaySize = { width: video.clientWidth, height: video.clientHeight };
+      if (displaySize.width === 0 || displaySize.height === 0) return;
 
-            const resizedDetections = faceapi.resizeResults(detections, displaySize);
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+      try {
+        faceapi.matchDimensions(canvas, displaySize);
 
-            if (resizedDetections.length === 0) {
-              matchStreak = { label: '', count: 0 };
-            } else {
-              const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
-              for (let i = 0; i < results.length; i++) {
-                const result = results[i];
-                const origBox = resizedDetections[i].detection.box;
-                const mirroredBox = new faceapi.Box({
-                  x: canvas.width - origBox.x - origBox.width,
-                  y: origBox.y,
-                  width: origBox.width,
-                  height: origBox.height
-                });
+        const detections = await faceapi.detectAllFaces(
+          video,
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 })
+        )
+        .withFaceLandmarks()
+        .withFaceDescriptors();
 
-                const isKnown = result.label !== 'unknown';
-                const displayName = isKnown ? result.label.split('|')[1] : 'ไม่พบในระบบ';
+        const resizedDetections = faceapi.resizeResults(detections, displaySize);
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                new faceapi.draw.DrawBox(mirroredBox, {
-                  label: displayName,
-                  boxColor: isKnown ? '#10b981' : '#ef4444'
-                }).draw(canvas);
+        if (resizedDetections.length === 0) {
+          matchStreak = { label: '', count: 0 };
+          return;
+        }
 
-                if (isKnown && !isProcessing) {
-                  if (matchStreak.label === result.label) {
-                    matchStreak.count++;
-                  } else {
-                    matchStreak = { label: result.label, count: 1 };
-                  }
+        for (let i = 0; i < resizedDetections.length; i++) {
+          const origBox = resizedDetections[i].detection.box;
+          const drawBoxRect = isMirrored
+            ? new faceapi.Box({
+                x: canvas.width - origBox.x - origBox.width,
+                y: origBox.y,
+                width: origBox.width,
+                height: origBox.height
+              })
+            : origBox;
 
-                  if (matchStreak.count >= 3) {
-                    isProcessing = true;
-                    matchStreak = { label: '', count: 0 };
-                    const [studentId, fullName] = result.label.split('|');
-                    const snapshotBase64 = captureVideoSnapshot();
-
-                    statusDiv.className = '';
-                    statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลาและรูปหลักฐาน...`;
-
-                    try {
-                      const res = await fetch(SCRIPT_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({ action: 'record', studentId, fullName, snapshotBase64 })
-                      });
-                      const data = await res.json();
-                      statusDiv.innerText = data.message;
-                      statusDiv.className = data.status;
-                      playBeep(data.status === 'success' ? 'success' : 'warn');
-                    } catch (e) {
-                      statusDiv.className = 'error';
-                      statusDiv.innerText = 'บันทึกไม่สำเร็จ';
-                    }
-
-                    setTimeout(() => {
-                      isProcessing = false;
-                      if (isScanningLoopActive && !isCameraPaused) {
-                        statusDiv.className = 'success';
-                        statusDiv.innerText = 'กล้องพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
-                      }
-                    }, 2500);
-                  }
-                } else if (!isKnown) {
-                  matchStreak = { label: '', count: 0 };
-                }
-              }
-            }
+          if (!faceMatcher) {
+            new faceapi.draw.DrawBox(drawBoxRect, {
+              label: 'ตรวจพบใบหน้า (ยังไม่มีฐานข้อมูล)',
+              boxColor: '#f59e0b'
+            }).draw(canvas);
+            continue;
           }
-        } catch (err) {}
-      }
 
-      if (isScanningLoopActive && !isCameraPaused) {
-        setTimeout(() => runDetectionLoop(canvas), 200);
-      }
+          const result = faceMatcher.findBestMatch(resizedDetections[i].descriptor);
+          const isKnown = result.label !== 'unknown';
+          const displayName = isKnown ? result.label.split('|')[1] : 'ไม่พบในระบบ';
+
+          new faceapi.draw.DrawBox(drawBoxRect, {
+            label: displayName,
+            boxColor: isKnown ? '#10b981' : '#ef4444'
+          }).draw(canvas);
+
+          if (isKnown && !isProcessing) {
+            if (matchStreak.label === result.label) {
+              matchStreak.count++;
+            } else {
+              matchStreak = { label: result.label, count: 1 };
+            }
+
+            if (matchStreak.count >= 3) {
+              isProcessing = true;
+              matchStreak = { label: '', count: 0 };
+              const [studentId, fullName] = result.label.split('|');
+              const snapshotBase64 = captureVideoSnapshot();
+
+              statusDiv.className = '';
+              statusDiv.innerText = `ยืนยันตัวตน: ${fullName} กำลังบันทึกเวลาและรูปหลักฐาน...`;
+
+              try {
+                const res = await fetch(SCRIPT_URL, {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'record', studentId, fullName, snapshotBase64 })
+                });
+                const data = await res.json();
+                statusDiv.innerText = data.message;
+                statusDiv.className = data.status;
+                playBeep(data.status === 'success' ? 'success' : 'warn');
+              } catch (e) {
+                statusDiv.className = 'error';
+                statusDiv.innerText = 'บันทึกไม่สำเร็จ';
+              }
+
+              setTimeout(() => {
+                isProcessing = false;
+                if (!isCameraPaused && currentStream) {
+                  statusDiv.className = 'success';
+                  statusDiv.innerText = 'ระบบพร้อมใช้งาน: กรุณามองกล้องตรงๆ เพื่อเช็คชื่อ';
+                }
+              }, 2500);
+            }
+          } else if (!isKnown) {
+            matchStreak = { label: '', count: 0 };
+          }
+        }
+      } catch (err) {}
     }
 
     function checkInByPhoto(event) {
       const file = event.target.files[0];
-      if (!file || !faceMatcher) return;
+      if (!file) return;
+      if (!faceMatcher) {
+        statusDiv.className = 'error';
+        statusDiv.innerText = 'ยังไม่มีรายชื่อในระบบที่พร้อมสแกน กรุณาเพิ่มรายชื่อก่อนครับ';
+        event.target.value = '';
+        return;
+      }
 
       statusDiv.className = '';
       statusDiv.innerText = 'กำลังวิเคราะห์ใบหน้าจากรูปภาพ...';
@@ -1520,7 +1461,10 @@
       if (tab === 'scan') {
         document.getElementById('scanSection').style.display = 'block';
         document.getElementById('tabScanBtn').classList.add('active');
-        if (modelsLoaded) loadUsersAndStart();
+        if (modelsLoaded) {
+          initCameraSmooth();
+          loadUsersOnly();
+        }
       } else {
         stopCurrentCamera();
         if (tab === 'summary') {
