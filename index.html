@@ -862,7 +862,9 @@
     function loadImageSafe(src) {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        if (!src.startsWith('data:')) {
+          img.crossOrigin = 'anonymous';
+        }
         img.onload = () => resolve(img);
         img.onerror = (err) => reject(err);
         img.src = src;
@@ -911,7 +913,6 @@
           faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
         ]);
         modelsLoaded = true;
-        // เปิดกล้องทันทีพร้อมโหลดรายชื่อ (ไม่รอกัน)
         initCameraSmooth();
         await loadUsersOnly();
       } catch (err) {
@@ -921,6 +922,7 @@
     });
 
     async function loadUsersOnly() {
+      faceMatcher = null;
       statusDiv.className = '';
       statusDiv.innerText = '2/3 กำลังดึงรายชื่อและรูปภาพจาก Sheets...';
       try {
@@ -947,7 +949,7 @@
             const img = await loadImageSafe(u.image);
             const detection = await faceapi.detectSingleFace(
               img,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.25 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.15 })
             )
             .withFaceLandmarks()
             .withFaceDescriptor();
@@ -1027,7 +1029,6 @@
       }
     }
 
-    // เปิดกล้องครั้งเดียวแบบไม่สลับสตรีมซ้ำซ้อน (แก้ปัญหาภาพค้างบนมือถือและ Iriun)
     async function initCameraSmooth() {
       isCameraPaused = false;
       document.getElementById('pausedOverlay').style.display = 'none';
@@ -1038,7 +1039,6 @@
       stopCurrentCamera();
 
       try {
-        // ขอสิทธิ์และเปิดกล้องเริ่มต้น (กล้องหน้าบนมือถือ หรือกล้องหลักบนคอม)
         currentStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
@@ -1077,8 +1077,6 @@
       pauseBtn.className = 'btn btn-yellow';
 
       stopCurrentCamera();
-
-      // รอ 200ms ให้ฮาร์ดแวร์กล้องคืนทรัพยากรให้เสร็จก่อนเปิดใหม่ (ป้องกันกล้องค้าง)
       await new Promise(r => setTimeout(r, 200));
 
       const deviceId = cameraSelect.value;
@@ -1112,7 +1110,7 @@
       detectionTimer = setTimeout(async () => {
         await detectFrameOnce(canvas);
         scheduleNextDetection(canvas);
-      }, 300); // หน่วง 300ms ต่อเฟรม ไม่ให้กิน CPU จนวิดีโอค้าง
+      }, 300);
     }
 
     async function detectFrameOnce(canvas) {
